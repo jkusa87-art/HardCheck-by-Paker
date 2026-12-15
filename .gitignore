@@ -3,3 +3,7 @@ node_modules/
 src-tauri/gen/
 src-tauri/icons/
 *.zip
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

@@ -1,0 +1,29 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+android {
+    namespace 'io.github.jkusa87art.hardcheck'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.jkusa87art.hardcheck'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('HC_VERSION_CODE') ?: '1')
+        versionName (System.getenv('HC_VERSION_NAME') ?: '0.1.0')
+    }
+    // interfejs jest wspólny z wersją webową i na komputer (folder web/)
+    sourceSets { main { assets.srcDirs += ['../../web'] } }
+    signingConfigs {
+        // Wspólny klucz rodziny Paker (z sekretów GitHuba); bez niego – klucz testowy
+        if (System.getenv('PAKER_KS_FILE')) {
+            paker {
+                storeFile file(System.getenv('PAKER_KS_FILE'))
+                storePassword System.getenv('PAKER_KS_PASS')
+                keyAlias 'paker'
+                keyPassword System.getenv('PAKER_KS_PASS')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig System.getenv('PAKER_KS_FILE') ? signingConfigs.paker : signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
