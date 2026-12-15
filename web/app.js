@@ -7,6 +7,13 @@ try { results = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (
 const saveResults = () => { try { localStorage.setItem(STORE, JSON.stringify(results)); } catch (e) {} };
 
 const selected = new Set(MODULES.map(m => m.id));
+/* ikony modułów (rodzina Paker): id modułu → plik w img/ */
+const ICONS = {
+  info: 'info', screen: 'screen', touch: 'touch', keyboard: 'keyboard', camera: 'camera', mic: 'mic', speakers: 'speakers',
+  battery: 'battery', sensors: 'sensors', cpu: 'cpu', gpu: 'gpu', storage: 'storage', net: 'net',
+  n_specs: 'spec', n_disks: 'smart', n_battery: 'battery', n_ports: 'ports', n_cpu: 'cpu', n_diskspeed: 'storage'
+};
+
 const STATUS = {
   ok: { icon: '✓', label: 'Działa', cls: 'ok' },
   fail: { icon: '✗', label: 'Problem', cls: 'fail' },
@@ -48,7 +55,7 @@ function renderHome() {
       el('div', { class: 'card' + (why ? ' disabled' : '') },
         el('label', { class: 'pick', title: 'Uwzględnij w pełnym teście' }, cb),
         el('button', { class: 'cardbtn', onclick: () => runSingle(m) },
-          el('span', { class: 'ico' }, m.icon),
+          ICONS[m.id] ? el('img', { class: 'cico', src: 'img/' + ICONS[m.id] + '.webp', alt: '', width: 598, height: 186, loading: 'lazy' }) : el('span', { class: 'ico' }, m.icon),
           el('b', {}, m.title),
           el('small', {}, why ? 'Niedostępne tutaj: ' + why : m.desc),
           r ? el('span', { class: 'badge ' + STATUS[r.status].cls }, STATUS[r.status].icon + ' ' + STATUS[r.status].label) : null
