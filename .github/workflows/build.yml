@@ -30,6 +30,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          elseif ($env:GITHUB_REF_NAME -match '^test-[0-9]') { $v = $env:GITHUB_REF_NAME.Substring(5) }
           else { $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version }
           "version=$v" >> $env:GITHUB_OUTPUT
           # ta sama wersja w programie, w Cargo i w instalatorze
@@ -92,7 +93,7 @@ jobs:
       - name: Wersja z tagu
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.1.0"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; elif [[ "$GITHUB_REF_NAME" == test-[0-9]* ]]; then V="${GITHUB_REF_NAME#test-}"; else V="0.1.0"; fi
           IFS=. read -r MA MI PA <<< "$V"
           echo "HC_VERSION_NAME=$V" >> "$GITHUB_ENV"
           echo "HC_VERSION_CODE=$((MA*10000 + MI*100 + ${PA:-0}))" >> "$GITHUB_ENV"
