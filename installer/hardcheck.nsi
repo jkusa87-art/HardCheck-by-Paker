@@ -73,8 +73,8 @@ Page custom LangPageShow LangPageLeave
 
 LangString T_WELCOME ${LANG_POLISH} "HardCheck by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "HardCheck by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy program do sprawdzania sprzętu przed zakupem z rodziny Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nPełna specyfikacja, zdrowie dysków i SMART, bateria, porty USB i monitory, test RAM oraz obciążenie procesora.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free hardware checker for buying used from the Paker family – no ads, no account and no tracking.$\r$\n$\r$\nFull specification, drive health and SMART, battery, USB ports and monitors, RAM test and CPU load.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy program do sprawdzania sprzętu przed zakupem z rodziny Paker – bez konta.$\r$\n$\r$\nPełna specyfikacja, zdrowie dysków i SMART, bateria, porty USB i monitory, test RAM oraz obciążenie procesora.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free hardware checker for buying used from the Paker family – no account needed.$\r$\n$\r$\nFull specification, drive health and SMART, battery, USB ports and monitors, RAM test and CPU load.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "HardCheck by Paker jest zainstalowany.$\r$\n$\r$\nProgram niczego nie wysyła z Twojego komputera. Przy uruchomieniu Windows zapyta o zgodę administratora – bez niej nie da się odczytać SMART i temperatur."
