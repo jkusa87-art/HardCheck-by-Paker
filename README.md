@@ -28,3 +28,7 @@ Wymaga Rust (stable), Node 22 i WebView2 (jest w Windows 10/11).
 - Temperatury CPU: Windows często ukrywa czujniki bez uprawnień administratora. Wtedy test pokazuje wydajność i MHz, a temperaturę oznacza „niedostępna”.
 - Test RAM sprawdza przydzielony blok pamięci. Nie zastępuje MemTest86.
 - Odczyty z WMI/PowerShell nie były uruchamiane na prawdziwym Windows w czasie tworzenia (środowisko Linux): pierwszy test na laptopie może wymagać drobnych poprawek.
+
+## Standard
+
+Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
