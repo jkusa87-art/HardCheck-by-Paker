@@ -1,5 +1,5 @@
 /* Service worker: aplikacja działa offline (poza testem prędkości sieci) */
-const CACHE = 'hardcheck-v8';
+const CACHE = 'hardcheck-v9';
 const FILES = ['./', 'index.html', 'style.css', 'helpers.js', 'modules.js', 'native.js', 'app.js', 'paker-ads.js', 'paker-theme.js', 'i18n.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'img/tarcza.webp', 'img/info.webp', 'img/screen.webp', 'img/touch.webp', 'img/keyboard.webp', 'img/camera.webp', 'img/mic.webp', 'img/speakers.webp', 'img/battery.webp', 'img/sensors.webp', 'img/cpu.webp', 'img/gpu.webp', 'img/storage.webp', 'img/net.webp', 'img/spec.webp', 'img/smart.webp', 'img/ports.webp'];
 
 self.addEventListener('install', e => {
