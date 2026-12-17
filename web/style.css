@@ -142,3 +142,5 @@ table.rep th{color:var(--mut);font-weight:500;font-size:.85rem}
 }
 
 #home .top #paker-theme{margin-left:auto}
+
+.langsel{margin-left:auto;margin-right:8px;background:var(--panel,transparent);color:inherit;border:1px solid var(--line,#8884);border-radius:8px;padding:6px 8px;font:inherit}
