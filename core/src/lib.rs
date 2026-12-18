@@ -4,8 +4,9 @@
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::fs::File;
+mod disk_safety;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -35,6 +36,7 @@ fn run_ps(script: &str) -> Result<String, String> {
     let mut c = Command::new("powershell");
     c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &full]);
     let out = no_window(&mut c).output().map_err(|e| format!("Nie udało się uruchomić PowerShell: {e}"))?;
+    if !out.status.success() { return Err("PowerShell nie zakończył odczytu poprawnie.".into()); }
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 #[cfg(not(windows))]
@@ -65,8 +67,9 @@ fn num(v: &Value, key: &str) -> Option<f64> {
 
 fn verdict_rank(v: &str) -> u8 {
     match v {
-        "bad" => 2,
-        "warn" => 1,
+        "bad" => 3,
+        "warn" => 2,
+        "unknown" => 1,
         _ => 0,
     }
 }
@@ -117,11 +120,9 @@ ConvertTo-Json -Depth 4 -Compress -InputObject ([ordered]@{
 // ---------------------------------------------------------------- dyski
 
 fn find_smartctl() -> Option<String> {
-    let mut candidates = vec!["smartctl".to_string()];
-    if cfg!(windows) {
-        candidates.push(r"C:\Program Files\smartmontools\bin\smartctl.exe".into());
-        candidates.push(r"C:\Program Files (x86)\smartmontools\bin\smartctl.exe".into());
-    }
+    let candidates: Vec<String> = if cfg!(windows) {
+        vec![r"C:\Program Files\smartmontools\bin\smartctl.exe".into(), r"C:\Program Files (x86)\smartmontools\bin\smartctl.exe".into()]
+    } else { vec!["smartctl".into()] };
     for c in candidates {
         let mut cmd = Command::new(&c);
         cmd.arg("--version");
@@ -142,6 +143,10 @@ fn smartctl_json(bin: &str, args: &[&str]) -> Option<Value> {
 
 fn smart_summary(bin: &str, dev: &str) -> Option<Value> {
     let j = smartctl_json(bin, &["-a", "-j", dev])?;
+    Some(smart_summary_json(&j, dev))
+}
+
+fn smart_summary_json(j: &Value, dev: &str) -> Value {
     let passed = j.pointer("/smart_status/passed").and_then(|v| v.as_bool());
     let mut attrs = serde_json::Map::new();
     if let Some(t) = j.pointer("/ata_smart_attributes/table").and_then(|v| v.as_array()) {
@@ -157,6 +162,11 @@ fn smart_summary(bin: &str, dev: &str) -> Option<Value> {
     let nvme = j.get("nvme_smart_health_information_log").cloned();
     let mut warnings: Vec<String> = vec![];
     let mut verdict: &'static str = "ok";
+    let command_error = j.pointer("/smartctl/exit_status").and_then(Value::as_u64).map_or(false, |code| code & 7 != 0);
+    if passed.is_none() || command_error {
+        warnings.push("Brak wiarygodnego statusu SMART (odczyt niepełny lub niedostępny).".into());
+        verdict = "unknown";
+    }
     if passed == Some(false) {
         warnings.push("SMART zgłasza awarię dysku (status FAILED).".into());
         verdict = "bad";
@@ -197,7 +207,7 @@ fn smart_summary(bin: &str, dev: &str) -> Option<Value> {
             verdict = worse(verdict, "bad");
         }
     }
-    Some(json!({
+    json!({
         "device": dev,
         "model": j.get("model_name"),
         "serial": j.get("serial_number"),
@@ -212,7 +222,7 @@ fn smart_summary(bin: &str, dev: &str) -> Option<Value> {
             "dataUnitsWritten": n.get("data_units_written")})),
         "warnings": warnings,
         "verdict": verdict,
-    }))
+    })
 }
 
 pub fn drives() -> Value {
@@ -220,15 +230,22 @@ pub fn drives() -> Value {
     let list: Vec<Value> = disks
         .list()
         .iter()
-        .map(|d| {
-            json!({
-                "mount": d.mount_point().to_string_lossy(),
+        .filter_map(|d| {
+            let mount = d.mount_point().to_string_lossy();
+            #[cfg(windows)]
+            let id = disk_safety::volume_id(&mount)?;
+            #[cfg(not(windows))]
+            let id = String::new();
+            Some(json!({
+                "mount": mount,
+                "volumeId": id,
+                "maxTestMB": disk_safety::max_test_mb(d.available_space(), &d.file_system().to_string_lossy()),
                 "name": d.name().to_string_lossy(),
                 "fs": d.file_system().to_string_lossy(),
                 "totalGB": (d.total_space() as f64 / 1_073_741_824.0 * 10.0).round() / 10.0,
                 "freeGB": (d.available_space() as f64 / 1_073_741_824.0 * 10.0).round() / 10.0,
                 "removable": d.is_removable(),
-            })
+            }))
         })
         .collect();
     Value::Array(list)
@@ -252,7 +269,10 @@ ConvertTo-Json -Depth 4 -Compress -InputObject $d
         let mut warnings: Vec<String> = vec![];
         let mut verdict: &'static str = "ok";
         let health = d.get("health").and_then(|v| v.as_str()).unwrap_or("");
-        if !health.is_empty() && health != "Healthy" {
+        if health.is_empty() || health.eq_ignore_ascii_case("Unknown") || health.eq_ignore_ascii_case("Unspecified") {
+            warnings.push("Windows nie podał wiarygodnej oceny stanu dysku.".into());
+            verdict = "unknown";
+        } else if health != "Healthy" {
             warnings.push(format!("Windows ocenia stan dysku jako: {health}."));
             verdict = worse(verdict, "bad");
         }
@@ -310,10 +330,10 @@ ConvertTo-Json -Depth 4 -Compress -InputObject $d
         smart_available = false;
     }
 
-    let mut overall: &'static str = "ok";
+    let mut overall: &'static str = if out_disks.is_empty() && smart.is_empty() { "unknown" } else { "ok" };
     for d in out_disks.iter().chain(smart.iter()) {
-        let v = d.get("verdict").and_then(|v| v.as_str()).unwrap_or("ok");
-        overall = worse(overall, if v == "bad" { "bad" } else if v == "warn" { "warn" } else { "ok" });
+        let v = d.get("verdict").and_then(|v| v.as_str()).unwrap_or("unknown");
+        overall = worse(overall, match v { "bad" => "bad", "warn" => "warn", "ok" => "ok", _ => "unknown" });
     }
     Ok(json!({
         "disks": out_disks, "smart": smart, "smartctl": smart_available,
@@ -337,7 +357,7 @@ ConvertTo-Json -Depth 3 -Compress -InputObject ([ordered]@{
 "#;
     let mut b = ps_json(script)?;
     if b.is_null() || b.get("present").and_then(|v| v.as_bool()) != Some(true) {
-        return Ok(json!({"present": false, "verdict": "ok", "warnings": ["Nie wykryto baterii (komputer stacjonarny albo bateria niewidoczna dla systemu)."]}));
+        return Ok(json!({"present": false, "verdict": "unknown", "warnings": ["Nie wykryto baterii (komputer stacjonarny albo bateria niewidoczna dla systemu)."]}));
     }
     let mut warnings: Vec<String> = vec![];
     let mut verdict: &'static str = "ok";
@@ -356,6 +376,7 @@ ConvertTo-Json -Depth 3 -Compress -InputObject ([ordered]@{
         }
     } else {
         warnings.push("System nie podaje pojemności projektowej lub aktualnej, więc nie da się policzyć zużycia.".into());
+        verdict = "unknown";
     }
     match num(&b, "cycles") {
         Some(c) if c > 0.0 => {
@@ -429,7 +450,8 @@ pub fn ram_test(mb: u64) -> Result<Value, String> {
     let mut sys = System::new();
     sys.refresh_memory();
     let avail_mb = sys.available_memory() / 1_048_576;
-    let mb = mb.clamp(16, (avail_mb * 7 / 10).max(16));
+    if avail_mb < 24 { return Err("Za mało wolnej pamięci do testu.".into()); }
+    let mb = mb.clamp(16, (avail_mb * 7 / 10).min(4096));
     let words = (mb * 1_048_576 / 8) as usize;
     let mut v: Vec<u64> = Vec::new();
     v.try_reserve_exact(words).map_err(|_| "Nie udało się przydzielić tyle pamięci. Zamknij inne programy albo wybierz mniej.".to_string())?;
@@ -510,30 +532,43 @@ fn cpu_temp() -> Option<f32> {
 
 /// Ustawienie na true przerywa trwający test CPU (sprawdzane co sekundę).
 pub static CPU_CANCEL: AtomicBool = AtomicBool::new(false);
+static CPU_RUNNING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-pub fn cpu_stress<F: FnMut(&Tick)>(secs: u32, threads: usize, mut on_tick: F) -> Value {
+pub fn cpu_stress<F: FnMut(&Tick)>(secs: u32, threads: usize, mut on_tick: F) -> Result<Value, String> {
+    let _running = CPU_RUNNING.try_lock().map_err(|_| "Test CPU już trwa.".to_string())?;
     CPU_CANCEL.store(false, Ordering::Relaxed);
-    let n = threads.clamp(1, 256);
+    let available = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let n = threads.clamp(1, available.min(256));
     let secs = secs.clamp(5, 600);
     let stop = Arc::new(AtomicBool::new(false));
     let counter = Arc::new(AtomicU64::new(0));
     let mut handles = vec![];
     for _ in 0..n {
-        let (stop, counter) = (stop.clone(), counter.clone());
-        handles.push(std::thread::spawn(move || {
+        let (worker_stop, counter) = (stop.clone(), counter.clone());
+        let worker = std::thread::Builder::new().spawn(move || {
             let mut x: f64 = 1.0001;
-            while !stop.load(Ordering::Relaxed) {
+            while !worker_stop.load(Ordering::Relaxed) {
                 for _ in 0..20_000 {
                     x = x.sin() * x.cos() + (x * x + 1.000_000_1).sqrt();
                 }
                 std::hint::black_box(x);
                 counter.fetch_add(20_000, Ordering::Relaxed);
             }
-        }));
+        });
+        match worker {
+            Ok(handle) => handles.push(handle),
+            Err(e) => {
+                stop.store(true, Ordering::Relaxed);
+                for h in handles { let _ = h.join(); }
+                return Err(format!("Nie można uruchomić wątków CPU: {e}"));
+            }
+        }
     }
     let mut sys = System::new();
     sys.refresh_cpu_all();
     let mut ticks: Vec<Tick> = vec![];
+    let mut thermal_stop = false;
+    let mut cancelled = false;
     for t in 1..=secs {
         std::thread::sleep(Duration::from_secs(1));
         let ops = counter.swap(0, Ordering::Relaxed);
@@ -542,10 +577,10 @@ pub fn cpu_stress<F: FnMut(&Tick)>(secs: u32, threads: usize, mut on_tick: F) ->
         let freq = if freqs.is_empty() { None } else { Some(freqs.iter().sum::<u64>() / freqs.len() as u64) };
         let tick = Tick { t, mops: ops as f64 / 1e6, freq_mhz: freq, usage: sys.global_cpu_usage(), temp_c: cpu_temp() };
         on_tick(&tick);
+        thermal_stop = tick.temp_c.is_some_and(|t| t >= 95.0);
         ticks.push(tick);
-        if CPU_CANCEL.load(Ordering::Relaxed) {
-            break;
-        }
+        cancelled = CPU_CANCEL.load(Ordering::Relaxed);
+        if thermal_stop || cancelled { break; }
     }
     stop.store(true, Ordering::Relaxed);
     for h in handles {
@@ -580,11 +615,17 @@ pub fn cpu_stress<F: FnMut(&Tick)>(secs: u32, threads: usize, mut on_tick: F) ->
             verdict = worse(verdict, "warn");
         }
     }
-    json!({
-        "threads": n, "seconds": secs, "meanMops": (mean * 10.0).round() / 10.0, "dropPct": (drop * 10.0).round() / 10.0,
+    if thermal_stop { warnings.push("Test przerwany automatycznie po osiągnięciu 95°C.".into()); verdict = "bad"; }
+    else if cancelled { warnings.push("Test przerwany przez użytkownika; wynik niepełny.".into()); verdict = worse(verdict, "unknown"); }
+    if max_temp.is_none() {
+        warnings.push("Brak czujnika temperatury CPU – nie można potwierdzić bezpieczeństwa termicznego.".into());
+        verdict = worse(verdict, "unknown");
+    }
+    Ok(json!({
+        "threads": n, "seconds": ticks.len(), "requestedSeconds": secs, "cancelled": cancelled, "thermalStop": thermal_stop, "meanMops": (mean * 10.0).round() / 10.0, "dropPct": (drop * 10.0).round() / 10.0,
         "freqStartMHz": f_first.round(), "freqEndMHz": f_last.round(), "maxTempC": max_temp,
         "tempAvailable": max_temp.is_some(), "warnings": warnings, "verdict": verdict,
-    })
+    }))
 }
 
 // ---------------------------------------------------------------- dysk / pendrive: zapis, odczyt, weryfikacja
@@ -600,20 +641,31 @@ fn fill_block(buf: &mut [u8], block: u64) {
     }
 }
 
-pub fn disk_speed(dir: &str, size_mb: u64) -> Result<Value, String> {
+static DISK_RUNNING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(windows)]
+pub fn disk_speed(dir: &str, volume_id: &str, size_mb: u64, confirmed: bool) -> Result<Value, String> {
+    if !confirmed { return Err("Potwierdź zapis danych na wybranym nośniku.".into()); }
+    let _running = DISK_RUNNING.try_lock().map_err(|_| "Test dysku już trwa.".to_string())?;
+    let (path, limit) = disk_safety::resolve_target(dir, volume_id)?;
+    disk_safety::validate_size(size_mb, limit)?;
+    disk_speed_at(&path, size_mb)
+}
+
+#[cfg(not(windows))]
+pub fn disk_speed(_dir: &str, _volume_id: &str, _size_mb: u64, _confirmed: bool) -> Result<Value, String> {
+    Err("Ten test w aplikacji desktop jest dostępny na Windows.".into())
+}
+
+fn disk_speed_at(dir: &Path, size_mb: u64) -> Result<Value, String> {
     const BLOCK: usize = 8 * 1024 * 1024;
-    let size_mb = size_mb.clamp(64, 16 * 1024);
-    let blocks = (size_mb * 1_048_576 / BLOCK as u64).max(1);
-    let d = Path::new(dir);
-    if !d.is_dir() {
-        return Err(format!("Folder nie istnieje: {dir}"));
-    }
-    let path = d.join("hardcheck_speedtest.bin");
+    disk_safety::validate_size(size_mb, 16384)?;
+    let blocks = size_mb * 1_048_576 / BLOCK as u64;
+    let mut f: File = disk_safety::new_test_file(dir).map_err(|e| format!("Nie można utworzyć nowego pliku testowego: {e}"))?;
     let result = (|| -> Result<Value, String> {
         let mut buf = vec![0u8; BLOCK];
         let t0 = Instant::now();
         {
-            let mut f = File::create(&path).map_err(|e| format!("Nie można zapisać w {dir}: {e}"))?;
             for b in 0..blocks {
                 fill_block(&mut buf, b);
                 f.write_all(&buf).map_err(|e| format!("Błąd zapisu (brak miejsca lub uszkodzony nośnik): {e}"))?;
@@ -623,7 +675,7 @@ pub fn disk_speed(dir: &str, size_mb: u64) -> Result<Value, String> {
         }
         let write_s = t0.elapsed().as_secs_f64();
         let t1 = Instant::now();
-        let mut f = File::open(&path).map_err(|e| e.to_string())?;
+        f.seek(SeekFrom::Start(0)).map_err(|e| format!("Nie można rozpocząć odczytu: {e}"))?;
         let mut expect = vec![0u8; BLOCK];
         let mut bad_blocks = 0u64;
         for b in 0..blocks {
@@ -640,7 +692,7 @@ pub fn disk_speed(dir: &str, size_mb: u64) -> Result<Value, String> {
         let mut warnings: Vec<String> = vec![];
         let mut verdict = "ok";
         if bad_blocks > 0 {
-            warnings.push(format!("Dane odczytane inaczej niż zapisane w {bad_blocks} z {blocks} bloków. Nośnik jest uszkodzony lub ma sfałszowaną pojemność."));
+            warnings.push(format!("Dane odczytane inaczej niż zapisane w {bad_blocks} z {blocks} bloków. Możliwa awaria lub fałszywa pojemność (wynik nie rozstrzyga przyczyny)."));
             verdict = "bad";
         }
         if w < 15.0 {
@@ -649,11 +701,11 @@ pub fn disk_speed(dir: &str, size_mb: u64) -> Result<Value, String> {
         }
         Ok(json!({
             "testedMB": mb.round(), "writeMBs": w.round(), "readMBs": r.round(), "badBlocks": bad_blocks,
-            "note": "Odczyt może pochodzić z pamięci podręcznej systemu, więc bywa zawyżony. Zapis jest wymuszony na nośnik.",
+            "note": "Odczyt może pochodzić z pamięci podręcznej systemu. Test pliku sprawdza tylko zapisany obszar; nie potwierdza pełnej pojemności nośnika.",
             "warnings": warnings, "verdict": verdict,
         }))
     })();
-    let _ = fs::remove_file(&path);
+    drop(f);
     result
 }
 
@@ -669,17 +721,41 @@ mod tests {
     }
 
     #[test]
-    fn disk_roundtrip() {
-        let tmp = std::env::temp_dir();
-        let r = disk_speed(tmp.to_str().unwrap(), 64).unwrap();
+    fn disk_roundtrip_preserves_user_files() {
+        let dir = std::env::temp_dir().join(format!("hardcheck-fixture-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let old = dir.join("hardcheck_speedtest.bin");
+        std::fs::write(&old, b"important file").unwrap();
+        let r = disk_speed_at(&dir, 64).unwrap();
         assert_eq!(r["badBlocks"], 0);
         assert!(r["writeMBs"].as_f64().unwrap() > 0.0);
-        assert!(!tmp.join("hardcheck_speedtest.bin").exists());
+        assert_eq!(std::fs::read(&old).unwrap(), b"important file");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_file(old).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[test]
     fn disk_bad_dir() {
-        assert!(disk_speed("/nie/ma/takiego/folderu", 64).is_err());
+        assert!(disk_speed_at(Path::new("/nie/ma/takiego/folderu"), 64).is_err());
+    }
+
+    #[test]
+    fn smart_unknown_when_missing_or_failed() {
+        assert_eq!(smart_summary_json(&json!({}), "test")["verdict"], "unknown");
+        assert_eq!(smart_summary_json(&json!({"smart_status":{"passed":true},"smartctl":{"exit_status":2}}), "test")["verdict"], "unknown");
+        assert_eq!(smart_summary_json(&json!({"smart_status":{"passed":false}}), "test")["verdict"], "bad");
+        assert_eq!(smart_summary_json(&json!({"smart_status":{"passed":true}}), "test")["verdict"], "ok");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reject_changed_volume_and_arbitrary_directory() {
+        let drive = std::env::var("SystemDrive").unwrap_or("C:".into()) + "\\";
+        assert!(disk_safety::volume_id(&drive).is_some());
+        assert!(disk_speed(&drive, "wrong", 64, true).is_err());
+        assert!(disk_speed(&(drive.clone() + "Windows"), "wrong", 64, true).is_err());
+        assert!(disk_speed(&drive, "", 64, false).is_err());
     }
 
     static CPU_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -688,9 +764,9 @@ mod tests {
     fn cpu_short() {
         let _g = CPU_LOCK.lock().unwrap();
         let mut n = 0;
-        let r = cpu_stress(5, 2, |_| n += 1);
-        assert_eq!(n, 5);
-        assert!(r["meanMops"].as_f64().unwrap() > 0.0);
+        let r = cpu_stress(5, 2, |_| n += 1).unwrap();
+        assert!((1..=5).contains(&n));
+        assert_eq!(r["seconds"], n);
     }
 
     #[test]
@@ -700,7 +776,7 @@ mod tests {
         let h = std::thread::spawn(|| cpu_stress(30, 1, |_| {}));
         std::thread::sleep(Duration::from_millis(2500));
         CPU_CANCEL.store(true, Ordering::Relaxed);
-        h.join().unwrap();
+        h.join().unwrap().unwrap();
         assert!(t0.elapsed() < Duration::from_secs(10));
     }
 

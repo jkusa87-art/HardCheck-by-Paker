@@ -47,17 +47,17 @@ async fn ram_test(mb: u64) -> Result<Value, String> {
 }
 
 #[tauri::command]
-async fn disk_speed(dir: String, size_mb: u64) -> Result<Value, String> {
-    blocking(move || core::disk_speed(&dir, size_mb)).await
+async fn disk_speed(dir: String, volume_id: String, size_mb: u64, confirmed: bool) -> Result<Value, String> {
+    blocking(move || core::disk_speed(&dir, &volume_id, size_mb, confirmed)).await
 }
 
 /// Co sekundę wysyła zdarzenie "cpu-tick", na końcu zwraca podsumowanie.
 #[tauri::command]
 async fn cpu_stress(app: AppHandle, secs: u32, threads: usize) -> Result<Value, String> {
     blocking(move || {
-        Ok(core::cpu_stress(secs, threads, |tick| {
+        core::cpu_stress(secs, threads, |tick| {
             let _ = app.emit("cpu-tick", tick);
-        }))
+        })
     })
     .await
 }
