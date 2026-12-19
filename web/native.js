@@ -7,8 +7,8 @@ const isDesk = () => !!(_T() && _T().core && _T().core.invoke);
 const inv = (cmd, args) => _T().core.invoke(cmd, args);
 const NATIVE_WHY = 'tylko w aplikacji HardCheck na Windows (przeglądarka nie widzi tego sprzętu)';
 const nsup = () => (isDesk() ? null : NATIVE_WHY);
-const vcls = v => (v === 'bad' ? 'failc' : v === 'warn' ? 'warnc' : 'okc');
-const vtxt = v => (v === 'bad' ? '✗ Problem' : v === 'warn' ? '⚠ Uwaga' : '✓ W normie');
+const vcls = v => (v === 'bad' ? 'failc' : v === 'ok' ? 'okc' : 'warnc');
+const vtxt = v => (v === 'bad' ? '✗ Problem' : v === 'warn' ? '⚠ Uwaga' : v === 'ok' ? '✓ W normie' : 'Brak rozstrzygających danych');
 const errText = e => (e && e.message ? e.message : String(e));
 
 function nkv(obj) {
@@ -254,7 +254,7 @@ MODULES.push(
       try {
         const r = await inv('cpu_stress', { secs: +dur.value, threads: +thr.value });
         out.replaceChildren(verdictLine(r.verdict, `średnio ${r.meanMops} Mops/s, spadek ${r.dropPct}%`),
-          nkv({ 'Wątki': r.threads, 'Spadek wydajności': r.dropPct + '%', 'Taktowanie start → koniec': r.freqStartMHz ? `${r.freqStartMHz} → ${r.freqEndMHz} MHz` : 'n/d',
+          nkv({ 'Wątki': r.threads, 'Czas testu': r.seconds + ' / ' + r.requestedSeconds + ' s', 'Spadek wydajności': r.dropPct + '%', 'Taktowanie start → koniec': r.freqStartMHz ? `${r.freqStartMHz} → ${r.freqEndMHz} MHz` : 'n/d',
             'Maks. temperatura': r.maxTempC != null ? r.maxTempC.toFixed(0) + ' °C' : 'niedostępna (Windows często ukrywa czujniki bez uprawnień administratora)' }),
           warnList(r.warnings));
         ctx.note(`CPU: ${r.meanMops} Mops/s, spadek ${r.dropPct}%${r.maxTempC != null ? ', maks. ' + r.maxTempC.toFixed(0) + ' °C' : ''}`);
@@ -262,7 +262,7 @@ MODULES.push(
       running = false; btn.textContent = '▶ Start';
     }
     ctx.el.append(el('div', { class: 'panel' }, el('h2', {}, 'Procesor pod obciążeniem'),
-      el('p', { class: 'hint' }, 'Podłącz ładowarkę. Podczas testu posłuchaj wentylatorów i dotknij obudowy. Dobry sprzęt trzyma stałą wydajność, a zły zwalnia po kilkudziesięciu sekundach.'),
+      el('p', { class: 'hint' }, 'Podłącz ładowarkę. Test przerwie się przy odczytanej temperaturze 95°C. Jeśli nie ma danych z czujnika, obserwuj sprzęt i przerwij test w razie niepokojących objawów.'),
       el('div', { class: 'row' }, el('label', {}, 'Czas: '), dur, thr, btn), cvA, cvB, status, out));
   },
 },
@@ -270,37 +270,64 @@ MODULES.push(
 /* ================= DYSK / PENDRIVE ================= */
 {
   id: 'n_diskspeed', icon: '💾', title: 'Dysk lub pendrive: zapis, odczyt, weryfikacja',
-  desc: 'Zapisuje plik testowy, czyta go z weryfikacją danych. Wykrywa wolne i fałszywe nośniki.',
+  desc: 'Sprawdza szybkość i integralność zapisanego obszaru nośnika.',
   support: nsup,
   async run(ctx) {
-    const driveSel = el('select', { class: 'sel' });
-    const sizeSel = el('select', { class: 'sel' });
+    const driveSel = el('select', { class: 'sel', 'aria-label': 'Dysk' });
+    const sizeSel = el('select', { class: 'sel', 'aria-label': 'Rozmiar testu' });
+    const confirmation = el('input', { type: 'checkbox' });
     const out = el('div');
-    let drives = [];
-    try { drives = await inv('drives'); } catch (e) { out.append(el('p', { class: 'err' }, errText(e))); }
-    driveSel.replaceChildren(...drives.map((d, i) => el('option', { value: i }, `${d.mount} – ${d.name || 'dysk'} · ${d.fs} · wolne ${d.freeGB} GB z ${d.totalGB} GB${d.removable ? ' · wymienny' : ''}`)));
-    const fillSizes = () => {
-      const d = drives[+driveSel.value];
-      const freeMB = d ? Math.floor(d.freeGB * 1024 * 0.92) : 1024;
-      const opts = [[256, '256 MB'], [1024, '1 GB'], [4096, '4 GB']].filter(([v]) => v <= freeMB);
-      opts.push([Math.max(64, Math.min(16384, freeMB)), `maks. wolne miejsce (${Math.max(64, Math.min(16384, freeMB))} MB)`]);
-      sizeSel.replaceChildren(...opts.map(([v, t], i) => el('option', { value: v, selected: i === Math.min(1, opts.length - 1) }, t)));
+    let drives = [], running = false;
+    const valid = () => {
+      const d = drives[Number(driveSel.value)];
+      return !!d && !!d.volumeId && Number(sizeSel.value) >= 64 && confirmation.checked;
     };
-    driveSel.addEventListener('change', fillSizes); fillSizes();
-    const btn = el('button', { class: 'btn primary', onclick: async () => {
-      const d = drives[+driveSel.value]; if (!d) return;
-      btn.disabled = true; out.replaceChildren(el('p', { class: 'hint' }, 'Piszę i czytam plik testowy… przy dużym rozmiarze to potrwa.'));
+    const sync = () => {
+      btn.disabled = running || !valid();
+      driveSel.disabled = sizeSel.disabled = confirmation.disabled = refresh.disabled = running;
+    };
+    const fillSizes = () => {
+      const d = drives[Number(driveSel.value)];
+      const max = d ? Number(d.maxTestMB) || 0 : 0;
+      const opts = [[64, '64 MiB'], [256, '256 MiB'], [1024, '1 GiB'], [4096, '4 GiB']].filter(([v]) => v <= max);
+      if (max >= 64 && !opts.some(([v]) => v === max)) opts.push([max, `maks. bezpieczny rozmiar (${max} MiB)`]);
+      sizeSel.replaceChildren(...opts.map(([v, t]) => el('option', { value: v, selected: v === 256 }, t)));
+      confirmation.checked = false;
+      sync();
+    };
+    const loadDrives = async () => {
+      running = true; sync();
       try {
-        const r = await inv('disk_speed', { dir: d.mount, sizeMb: +sizeSel.value });
-        out.replaceChildren(verdictLine(r.verdict, `zapis ${r.writeMBs} MB/s · odczyt ${r.readMBs} MB/s`),
-          nkv({ 'Przetestowano': r.testedMB + ' MB', 'Zapis': r.writeMBs + ' MB/s', 'Odczyt': r.readMBs + ' MB/s', 'Błędne bloki': r.badBlocks }), warnList(r.warnings), el('p', { class: 'hint' }, r.note));
-        ctx.note(`${d.mount}: zapis ${r.writeMBs}, odczyt ${r.readMBs} MB/s${r.badBlocks ? ', BŁĘDY DANYCH' : ''}`);
+        drives = (await inv('drives')).filter(d => d.volumeId && d.maxTestMB >= 64);
+        driveSel.replaceChildren(...drives.map((d, i) => el('option', { value: i }, `${d.mount} – ${d.name || 'dysk'} · ${d.fs} · wolne ${d.freeGB} GiB${d.removable ? ' · wymienny' : ''}`)));
+        out.replaceChildren();
+        if (!drives.length) out.append(el('p', { class: 'hint' }, 'Brak lokalnych woluminów z wystarczającą ilością wolnego miejsca.'));
+      } catch (e) {
+        drives = []; driveSel.replaceChildren(); out.replaceChildren(el('p', { class: 'err' }, errText(e)));
+      } finally { running = false; fillSizes(); }
+    };
+    const refresh = el('button', { class: 'btn', onclick: loadDrives }, '↻ Odśwież');
+    const btn = el('button', { class: 'btn primary', onclick: async () => {
+      if (!valid() || running) return;
+      const d = drives[Number(driveSel.value)], sizeMb = Number(sizeSel.value);
+      running = true; sync();
+      out.replaceChildren(el('p', { class: 'hint' }, 'Piszę i czytam plik testowy… Nie odłączaj nośnika.'));
+      try {
+        const r = await inv('disk_speed', { dir: d.mount, volumeId: d.volumeId, sizeMb, confirmed: confirmation.checked });
+        out.replaceChildren(verdictLine(r.verdict, `zapis ${r.writeMBs} MiB/s · odczyt ${r.readMBs} MiB/s`),
+          nkv({ 'Przetestowano': r.testedMB + ' MiB', 'Zapis': r.writeMBs + ' MiB/s', 'Odczyt': r.readMBs + ' MiB/s', 'Błędne bloki': r.badBlocks }), warnList(r.warnings), el('p', { class: 'hint' }, r.note));
+        ctx.note(`${d.mount}: zapis ${r.writeMBs}, odczyt ${r.readMBs} MiB/s${r.badBlocks ? ', BŁĘDY DANYCH' : ''}`);
       } catch (e) { out.replaceChildren(el('p', { class: 'err' }, 'Błąd: ' + errText(e))); }
-      finally { btn.disabled = false; }
+      finally { running = false; confirmation.checked = false; sync(); }
     } }, '▶ Start');
+    driveSel.addEventListener('change', fillSizes);
+    sizeSel.addEventListener('change', () => { confirmation.checked = false; sync(); });
+    confirmation.addEventListener('change', sync);
     ctx.el.append(el('div', { class: 'panel' }, el('h2', {}, 'Szybkość i wiarygodność nośnika'),
-      el('p', { class: 'hint' }, 'Test zapisuje plik z danymi kontrolnymi, a potem sprawdza, czy odczytane dane są identyczne. Przy pendrive\'ach i kartach SD wybierz „maks. wolne miejsce”: sfałszowane nośniki (mała pamięć udająca dużą) zaczynają zwracać błędy po przekroczeniu prawdziwej pojemności.'),
-      el('div', { class: 'row' }, driveSel, sizeSel, btn), out));
+      el('p', { class: 'hint' }, 'Test używa nowego pliku i pozostawia wolne miejsce. Nie sprawdza pełnej pojemności. Na uszkodzonym lub fałszywym nośniku nawet zwykły zapis może zniszczyć istniejące dane. Użyj pustego nośnika lub wykonaj kopię zapasową.'),
+      el('div', { class: 'row' }, driveSel, sizeSel, refresh, btn),
+      el('label', { class: 'row' }, confirmation, 'Potwierdzam zapis danych na wybranym woluminie.'), out));
+    await loadDrives();
   },
 }
 
