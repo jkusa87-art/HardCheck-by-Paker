@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -22,6 +21,13 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var pending: PermissionRequest? = null
+    private fun isLocalOrigin(uri: Uri): Boolean =
+        uri.scheme == "https" && uri.host == "appassets.androidplatform.net" && (uri.port == -1 || uri.port == 443)
+    private fun supportedResources(req: PermissionRequest): Boolean =
+        isLocalOrigin(req.origin) && req.resources.isNotEmpty() && req.resources.all {
+            it == PermissionRequest.RESOURCE_VIDEO_CAPTURE || it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+        }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,18 +37,24 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#0F1420"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.mediaPlaybackRequiresUserGesture = false
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = loader.shouldInterceptRequest(r.url)
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
-                    if (r.url.host == "appassets.androidplatform.net") return false
-                    try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: Exception) { }
+                    if (isLocalOrigin(r.url)) return false
+                    if (r.isForMainFrame && r.url.scheme == "https") {
+                        try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: Exception) { }
+                    }
                     return true
                 }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(req: PermissionRequest) {
+                    if (!supportedResources(req) || pending != null) { req.deny(); return }
                     val need = mutableListOf<String>()
                     for (r in req.resources) {
                         if (r == PermissionRequest.RESOURCE_VIDEO_CAPTURE) need += Manifest.permission.CAMERA
@@ -52,18 +64,30 @@ class MainActivity : Activity() {
                     if (missing.isEmpty()) { runOnUiThread { req.grant(req.resources) } }
                     else { pending = req; requestPermissions(missing.toTypedArray(), 7) }
                 }
+                override fun onPermissionRequestCanceled(req: PermissionRequest) {
+                    if (pending === req) pending = null
+                }
             }
         }
         setContentView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         window.statusBarColor = Color.parseColor("#0F1420")
         window.decorView.systemUiVisibility = 0
-        web.loadUrl(if (savedInstanceState == null) "https://appassets.androidplatform.net/index.html" else "https://appassets.androidplatform.net/index.html")
+        web.loadUrl("https://appassets.androidplatform.net/index.html")
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code != 7) return
         val req = pending ?: return
         pending = null
-        if (res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }) req.grant(req.resources) else req.deny()
+        if (supportedResources(req) && isLocalOrigin(Uri.parse(web.url ?: "")) && res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }) req.grant(req.resources) else req.deny()
+    }
+
+    override fun onDestroy() {
+        pending?.deny()
+        pending = null
+        web.destroy()
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")
