@@ -134,7 +134,6 @@ jobs:
           [[ "$badging" == *"versionName='$HC_VERSION_NAME'"* ]]
           if [[ -n "${PAKER_KS_FILE:-}" ]]; then
             previous=$(gh release view --json tagName --jq .tagName)
-            [[ "$previous" != "v$HC_VERSION_NAME" ]]
             mkdir previous
             gh release download "$previous" --pattern HardCheck-Android.apk --dir previous
             cert() { "$tools" verify --print-certs "$1" | grep 'certificate SHA-256 digest:' | sort; }
@@ -142,8 +141,14 @@ jobs:
             new_cert=$(cert HardCheck-Android.apk)
             [[ -n "$old_cert" && "$old_cert" == "$new_cert" ]] || { echo "::error::Podpis APK różni się od poprzedniego, aktualizacja byłaby niemożliwa."; exit 1; }
             old_code=$("$aapt" dump badging previous/HardCheck-Android.apk | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")
-            [[ "$old_code" =~ ^[0-9]+$ && "$HC_VERSION_CODE" -gt "$old_code" ]]
-            echo "Podpis i rosnący versionCode są zgodne."
+            [[ "$old_code" =~ ^[0-9]+$ ]]
+            if [[ "$REQUIRE_SIGNING" == true ]]; then
+              [[ "$previous" != "v$HC_VERSION_NAME" && "$HC_VERSION_CODE" -gt "$old_code" ]]
+              echo "Podpis i rosnący versionCode są zgodne dla wydania."
+            else
+              [[ "$HC_VERSION_CODE" -ge "$old_code" ]]
+              echo "Podpis jest zgodny, a testowy versionCode nie cofa wydania."
+            fi
           elif [[ "$REQUIRE_SIGNING" == true ]]; then
             echo "::error::APK nie ma potwierdzonego podpisu produkcyjnego."
             exit 1
