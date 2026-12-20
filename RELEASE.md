@@ -1,9 +1,9 @@
-### 0.1.16 – bezpieczeństwo diagnostyki i aktualizacji
+## HardCheck by Paker 0.1.17
 
-- Test nośnika tworzy unikalny plik z automatycznym usunięciem po zamknięciu uchwytu Windows. Nie nadpisuje starego pliku testowego ani nie otwiera ponownie pliku po nazwie.
-- Sprawdzanie GUID wybranego woluminu, wolnego miejsca, limitu FAT32 oraz osobne potwierdzenie zapisu. Test pliku nie potwierdza pełnej pojemności. Na wadliwym/nośniku o sfałszowanej pojemności także zwykły zapis może uszkodzić dane; używaj pustego nośnika lub kopii zapasowej.
-- Brak danych SMART, baterii lub temperatury nie jest potwierdzeniem dobrego stanu. Test CPU kończy się przy odczytanej temperaturze 95°C, a wynik przerwanego testu jest niepełny.
-- Uprawnienia kamery i mikrofonu Android ograniczone do lokalnej strony aplikacji.
-- Spójna wersja Windows/Android, porównanie certyfikatu APK i versionCode z poprzednim wydaniem, gotowe obie platformy przed publikacją. Dołączono sumy SHA-256.
+### PL
+- Wydanie techniczne: naprawiono kontrolę numeru APK w kompilacjach testowych bez osłabiania kontroli certyfikatu lub rosnącego numeru wersji wydania produkcyjnego.
+- Zachowano identyfikatory aplikacji, klucz podpisu i format instalatorów. Brak nowych funkcji lub uprawnień względem 0.1.16.
 
-Test na fizycznym dysku i telefonie nadal wymaga wykonania w realnym sprzęcie; testy CI nie formatują nośników.
+### EN
+- Maintenance release: corrected APK version checks for test builds while preserving certificate checks and strictly increasing production release version codes.
+- Application IDs, signing key and installer formats remain unchanged. No new functionality or permissions compared with 0.1.16.

@@ -1,6 +1,6 @@
 [package]
 name = "hardcheck-app"
-version = "0.1.16"
+version = "0.1.17"
 description = "HardCheck by Paker: test sprzętu przed zakupem"
 edition = "2021"
 
