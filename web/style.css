@@ -144,3 +144,10 @@ table.rep th{color:var(--mut);font-weight:500;font-size:.85rem}
 #home .top #paker-theme{margin-left:auto}
 
 .langsel{margin-left:auto;margin-right:8px;background:var(--panel,transparent);color:inherit;border:1px solid var(--line,#8884);border-radius:8px;padding:6px 8px;font:inherit}
+
+/* PakerSoft: kontrast i czytelność sterowania */
+.card.disabled { opacity:1; border-style:dashed; box-shadow:none; }
+.card.disabled .cico { filter:grayscale(1); }
+.card.disabled .cardbtn { cursor:default; color:var(--mut); }
+.btn.primary,.key.down { color:#110b04; }
+@media (prefers-reduced-motion:reduce) { .shield { animation:none; } }
