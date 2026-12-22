@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.18"
+version = "0.1.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
@@ -1149,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "hardcheck-app"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "hardcheck-core",
  "serde_json",
@@ -1159,7 +1159,7 @@ dependencies = [
 
 [[package]]
 name = "hardcheck-core"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "serde",
  "serde_json",
