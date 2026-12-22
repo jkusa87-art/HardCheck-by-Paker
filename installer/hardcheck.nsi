@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "HardCheck by Paker"
 !define EXE "HardCheck.exe"
 !ifndef VERSION
-  !define VERSION "0.1.19"
+  !define VERSION "0.1.20"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\target\release"
@@ -32,6 +32,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 !include "StrFunc.nsh"
 ${StrStr}
 ${UnStrStr}
@@ -316,6 +317,7 @@ Section "Uninstall"
   ${EndIf}
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\HardCheck"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\HardCheck by Paker.lnk"
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\license.txt"
