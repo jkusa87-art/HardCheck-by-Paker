@@ -1,5 +1,7 @@
 # HardCheck by Paker: wersja desktop (Windows)
 
+[English](README.en.md)
+
 Ten sam interfejs co wersja webowa (`web/`), plus moduły natywne, których przeglądarka nie widzi:
 pełna specyfikacja (płyta, BIOS, numery seryjne, moduły RAM), **zdrowie dysków i SMART**, **zdrowie baterii** (pojemność, cykle),
 **porty USB i monitory (HDMI/DP/VGA)**, **test RAM**, **taktowanie i temperatura CPU pod obciążeniem**, **szybkość i wiarygodność dysku/pendrive'a**.
