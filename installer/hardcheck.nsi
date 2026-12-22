@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "HardCheck by Paker"
 !define EXE "HardCheck.exe"
 !ifndef VERSION
-  !define VERSION "0.1.21"
+  !define VERSION "0.1.22"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\target\release"
