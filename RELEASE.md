@@ -1,5 +1,9 @@
-## HardCheck by Paker 0.1.23
+## HardCheck by Paker 0.1.24
 
-**Niebieskie ekrany i dziennik zdarzeń (Windows).** Nowy test przegląda dzienniki systemu, aplikacji, zabezpieczeń i ustawień, pliki zrzutów pamięci oraz harmonogram zadań. Pokazuje na osi czasu niebieskie ekrany, nagłe wyłączenia, błędy sprzętu i dysku oraz zawieszenia grafiki, wskazuje podejrzany sterownik i podpowiada, co sprawdzić. Raport można skopiować.
+- **Czarna skrzynka (Windows).** Zapisuje temperatury, taktowanie, obciążenie i zasilanie co chwilę na dysk. Gdy komputer się zawiesi, po ponownym uruchomieniu zobaczysz ostatnie chwile przed awarią i podpowiedź, co sprawdzić. Temperatury rdzeni i napięcia są zapisywane, gdy obok działa bezpłatny LibreHardwareMonitor.
+- **Test karty graficznej.** Mocniejsze obciążenie, do 30 minut, wykrywanie błędów obliczeń, wykres wydajności i temperatury. Test sam się zatrzyma przy 95 °C.
+- **Co doszło przed pierwszą awarią.** Test niebieskich ekranów pokazuje sterowniki, aktualizacje, usługi i programy zainstalowane w ciągu 14 dni przed pierwszą awarią.
 
-**Blue screens and event log (Windows).** A new test reads the system, application, security and setup logs, memory dump files and the task scheduler. It shows blue screens, sudden shutdowns, hardware and disk errors and graphics freezes on a timeline, points to the suspect driver and suggests what to check. The report can be copied.
+- **Black box (Windows).** Records temperatures, clock speed, load and power to disk. After a freeze and restart it shows the last moments and suggests what to check. Core temperatures and voltages are recorded when the free LibreHardwareMonitor is running.
+- **Graphics card test.** Stronger load, up to 30 minutes, detection of calculation errors, performance and temperature charts. It stops by itself at 95 °C.
+- **What was added before the first crash.** The blue screen test lists drivers, updates, services and programs installed in the 14 days before the first crash.
