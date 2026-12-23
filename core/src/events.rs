@@ -9,7 +9,7 @@ $since=(Get-Date).AddDays(-__DAYS__)
 function U($t){ if($t){[DateTimeOffset]::new($t).ToUnixTimeSeconds()} }
 function P($e,$i){ if($e.Properties.Count -gt $i){ $v=$e.Properties[$i].Value; if($v -is [byte[]]){''}else{ $s=[string]$v; if($s.Length -gt 200){$s.Substring(0,200)}else{$s} } }else{''} }
 function Msg($e){ $m=[string]$e.Message; $m=($m -replace '\s+',' ').Trim(); if($m.Length -gt 400){$m.Substring(0,400)+'...'}else{$m} }
-function Group($list){ @($list | Group-Object { $_.ProviderName+'|'+$_.Id } | Sort-Object Count -Descending | Select-Object -First 60 | ForEach-Object { $n=$_.Group | Sort-Object TimeCreated -Descending; $f=$n | Select-Object -First 1; [ordered]@{ p=$f.ProviderName; i=$f.Id; n=$_.Count; last=(U $f.TimeCreated); times=@($n | Select-Object -First 200 | ForEach-Object { U $_.TimeCreated }); d=@((P $f 0),(P $f 1),(P $f 2)); m=(Msg $f) } }) }
+function EvGroup($list){ @($list | Group-Object { $_.ProviderName+'|'+$_.Id } | Sort-Object Count -Descending | Select-Object -First 60 | ForEach-Object { $n=$_.Group | Sort-Object TimeCreated -Descending; $f=$n | Select-Object -First 1; [ordered]@{ p=$f.ProviderName; i=$f.Id; n=$_.Count; last=(U $f.TimeCreated); times=@($n | Select-Object -First 200 | ForEach-Object { U $_.TimeCreated }); d=@((P $f 0),(P $f 1),(P $f 2)); m=(Msg $f) } }) }
 $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $allow='^(Microsoft-Windows-WHEA-Logger\|(1|17|18|19|20|46|47)|(disk|Disk)\|(7|11|15|51|52|153|154|157)|(storahci|stornvme|iaStor.*|nvme.*|iaNVMe.*|amd_sata|amdsata|RST.*|vsmraid|secnvme.*)\|(11|129)|(Ntfs|Microsoft-Windows-Ntfs)\|(55|130|137|140)|Display\|4101|(nvlddmkm|amdkmdag|amdwddmg|amduw23g|igfx.*)\|(13|14|153|4101)|Microsoft-Windows-Kernel-Processor-Power\|37|Microsoft-Windows-MemoryDiagnostics-Results\|(1101|1102|1201|1202)|(volmgr|Volmgr)\|(46|161|162)|(EventLog|Microsoft-Windows-Eventlog)\|(104|6008)|Microsoft-Windows-WindowsUpdateClient\|20)$'
 $ids=@(@(1,7,11,13,14,15,17,18,19,20,37),@(46,47,51,52,55,104,129,130,137,140),@(153,154,157,161,162,1101,1102,1201,1202,4101,6008))
@@ -19,16 +19,16 @@ $pow=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=41;StartTime=$since} 
 $app=@(Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000,1002;StartTime=$since} -MaxEvents 2000 | Where-Object { $_.ProviderName -in 'Application Error','Application Hang' })
 $apps=@($app | Group-Object { (P $_ 0)+'|'+$_.Id } | Sort-Object Count -Descending | Select-Object -First 25 | ForEach-Object { $f=$_.Group[0]; $mod=''; if($f.Id -eq 1000){ $mod=[string](($_.Group | Group-Object { P $_ 3 } | Sort-Object Count -Descending | Select-Object -First 1).Name) }; [ordered]@{ app=(P $f 0); hang=($f.Id -eq 1002); n=$_.Count; module=$mod; last=(U $f.TimeCreated) } })
 $live=@(Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Windows Error Reporting';Id=1001;StartTime=$since} -MaxEvents 3000 | Where-Object { (P $_ 2) -eq 'LiveKernelEvent' } | Select-Object -First 200 | ForEach-Object { [ordered]@{ t=(U $_.TimeCreated); code=(P $_ 5) } })
-$errS=Group @(Get-WinEvent -FilterHashtable @{LogName='System';Level=1,2;StartTime=$since} -MaxEvents 3000)
-$errA=Group @(Get-WinEvent -FilterHashtable @{LogName='Application';Level=1,2;StartTime=$since} -MaxEvents 2000)
-$errU=Group @(Get-WinEvent -FilterHashtable @{LogName='Setup';Level=1,2;StartTime=$since} -MaxEvents 300)
+$errS=EvGroup @(Get-WinEvent -FilterHashtable @{LogName='System';Level=1,2;StartTime=$since} -MaxEvents 3000)
+$errA=EvGroup @(Get-WinEvent -FilterHashtable @{LogName='Application';Level=1,2;StartTime=$since} -MaxEvents 2000)
+$errU=EvGroup @(Get-WinEvent -FilterHashtable @{LogName='Setup';Level=1,2;StartTime=$since} -MaxEvents 300)
 $sec=$null
 if($admin){ $sec=[ordered]@{ failed=@(Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625;StartTime=$since} -MaxEvents 5000).Count; cleared=@(Get-WinEvent -FilterHashtable @{LogName='Security';Id=1102;StartTime=$since} -MaxEvents 20 | ForEach-Object { U $_.TimeCreated }) } }
-$tasks=@(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.State -ne 'Disabled' } | Select-Object -First 80 | ForEach-Object { $x=$_ | Get-ScheduledTaskInfo; [ordered]@{ name=$_.TaskName; run=(@($_.Actions | ForEach-Object { ([string]$_.Execute+' '+[string]$_.Arguments).Trim() }) -join '; '); result=[int64]$x.LastTaskResult; last=$(if($x.LastRunTime -and $x.LastRunTime.Year -gt 2000){U $x.LastRunTime}) } })
+$tasks=@(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.State -ne 'Disabled' } | Select-Object -First 80 | ForEach-Object { $x=$_ | Get-ScheduledTaskInfo; [ordered]@{ name=$_.TaskName; run=(@($_.Actions | ForEach-Object { ([string]$_.Execute+' '+[string]$_.Arguments).Trim() }) -join '; '); result=[int64]$x.LastTaskResult; last=[int64]$(if($x.LastRunTime -and $x.LastRunTime.Year -gt 2000){U $x.LastRunTime}else{0}) } })
 $cc=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
 $old=Get-WinEvent -LogName System -Oldest -MaxEvents 1
 $rel=Get-CimInstance Win32_ReliabilityStabilityMetrics | Sort-Object TimeGenerated -Descending | Select-Object -First 1
-ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{ admin=$admin; now=(U (Get-Date)); oldest=(U $old.TimeCreated); bugchecks=$bug; power=$pow; signals=@(Group $raw); apps=$apps; live=$live; system=@($errS); application=@($errA); setup=@($errU); security=$sec; tasks=$tasks; dumpEnabled=$cc.CrashDumpEnabled; autoReboot=$cc.AutoReboot; stability=$rel.SystemStabilityIndex })
+ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{ admin=$admin; now=(U (Get-Date)); oldest=(U $old.TimeCreated); bugchecks=$bug; power=$pow; signals=@(EvGroup $raw); apps=$apps; live=$live; system=@($errS); application=@($errA); setup=@($errU); security=$sec; tasks=$tasks; dumpEnabled=$cc.CrashDumpEnabled; autoReboot=$cc.AutoReboot; stability=$rel.SystemStabilityIndex })
 "#;
 
 pub fn events(days: u32) -> Result<Value, String> {
@@ -220,7 +220,17 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn event_log_on_windows() {
+        // Na maszynie GitHub Actions dopisujemy sztuczne zdarzenia, żeby sprawdzić cały tor; na zwykłym komputerze test tylko czyta.
+        let ci = std::env::var("GITHUB_ACTIONS").is_ok();
+        if ci {
+            crate::run_ps("New-EventLog -LogName System -Source BugCheck; Write-EventLog -LogName System -Source BugCheck -EventId 1001 -EntryType Error -Message '0x00000116 (0x1, 0x2)'; 1..3 | ForEach-Object { Write-EventLog -LogName System -Source disk -EventId 7 -EntryType Error -Message 'test' }; 'ok'").unwrap();
+        }
         let v = events(30).unwrap();
+        if ci {
+            assert!(v["bugchecks"].as_array().unwrap().iter().any(|b| b["code"].as_str().unwrap().contains("0x00000116")), "{v}");
+            assert!(v["signals"].as_array().unwrap().iter().any(|b| b["p"].as_str().unwrap().eq_ignore_ascii_case("disk") && b["i"] == 7 && b["n"] == 3), "{v}");
+            assert!(v["system"].as_array().unwrap().len() >= 2, "{v}");
+        }
         println!("{}", serde_json::to_string(&v).unwrap().chars().take(3000).collect::<String>());
         assert!(v["now"].as_i64().unwrap() > 1_700_000_000);
         assert!(v["oldest"].as_i64().is_some());
