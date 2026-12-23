@@ -25,10 +25,16 @@ $errU=EvGroup @(Get-WinEvent -FilterHashtable @{LogName='Setup';Level=1,2;StartT
 $sec=$null
 if($admin){ $sec=[ordered]@{ failed=@(Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625;StartTime=$since} -MaxEvents 5000).Count; cleared=@(Get-WinEvent -FilterHashtable @{LogName='Security';Id=1102;StartTime=$since} -MaxEvents 20 | ForEach-Object { U $_.TimeCreated }) } }
 $tasks=@(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.State -ne 'Disabled' } | Select-Object -First 80 | ForEach-Object { $x=$_ | Get-ScheduledTaskInfo; [ordered]@{ name=$_.TaskName; run=(@($_.Actions | ForEach-Object { ([string]$_.Execute+' '+[string]$_.Arguments).Trim() }) -join '; '); result=[int64]$x.LastTaskResult; last=[int64]$(if($x.LastRunTime -and $x.LastRunTime.Year -gt 2000){U $x.LastRunTime}else{0}) } })
+$chg=@()
+$chg+=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=20001,20003;StartTime=$since} -MaxEvents 400 | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-UserPnp' } | ForEach-Object { [ordered]@{ t=(U $_.TimeCreated); k='driver'; n=((Msg $_) -replace '^.*?(\S+\.inf).*$','$1'); d=(Msg $_) } })
+$chg+=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=19;StartTime=$since} -MaxEvents 400 | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-WindowsUpdateClient' } | ForEach-Object { [ordered]@{ t=(U $_.TimeCreated); k='update'; n=(P $_ 0); d='' } })
+$chg+=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=7045;StartTime=$since} -MaxEvents 400 | Where-Object { (P $_ 2) -match 'kernel|jądra|jadra' -or (P $_ 1) -match '\.sys' } | ForEach-Object { [ordered]@{ t=(U $_.TimeCreated); k='driver'; n=(P $_ 0); d=(P $_ 1) } })
+foreach($r in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'){ $chg+=@(Get-ItemProperty $r | Where-Object { $_.DisplayName -and -not $_.SystemComponent -and [string]$_.InstallDate -match '^20\d{6}$' } | ForEach-Object { $dt=[datetime]::MinValue; if([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,'None',[ref]$dt) -and $dt -ge $since.Date){ [ordered]@{ t=(U $dt.AddHours(12)); k='program'; n=[string]$_.DisplayName; d=[string]$_.DisplayVersion; day=$true } } }) }
+$chg=@($chg | Sort-Object { $_.t } -Descending | Select-Object -First 400)
 $cc=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
 $old=Get-WinEvent -LogName System -Oldest -MaxEvents 1
 $rel=Get-CimInstance Win32_ReliabilityStabilityMetrics | Sort-Object TimeGenerated -Descending | Select-Object -First 1
-ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{ admin=$admin; now=(U (Get-Date)); oldest=(U $old.TimeCreated); bugchecks=$bug; power=$pow; signals=@(EvGroup $raw); apps=$apps; live=$live; system=@($errS); application=@($errA); setup=@($errU); security=$sec; tasks=$tasks; dumpEnabled=$cc.CrashDumpEnabled; autoReboot=$cc.AutoReboot; stability=$rel.SystemStabilityIndex })
+ConvertTo-Json -Depth 6 -Compress -InputObject ([ordered]@{ admin=$admin; now=(U (Get-Date)); oldest=(U $old.TimeCreated); bugchecks=$bug; power=$pow; signals=@(EvGroup $raw); apps=$apps; live=$live; system=@($errS); application=@($errA); setup=@($errU); security=$sec; tasks=$tasks; changes=$chg; dumpEnabled=$cc.CrashDumpEnabled; autoReboot=$cc.AutoReboot; stability=$rel.SystemStabilityIndex })
 "#;
 
 pub fn events(days: u32) -> Result<Value, String> {
@@ -230,11 +236,12 @@ mod tests {
             assert!(v["bugchecks"].as_array().unwrap().iter().any(|b| b["code"].as_str().unwrap().contains("0x00000116")), "{v}");
             assert!(v["signals"].as_array().unwrap().iter().any(|b| b["p"].as_str().unwrap().eq_ignore_ascii_case("disk") && b["i"] == 7 && b["n"] == 3), "{v}");
             assert!(v["system"].as_array().unwrap().len() >= 2, "{v}");
+            println!("ZMIANY {}", v["changes"].as_array().unwrap().iter().take(12).map(|x| x.to_string()).collect::<Vec<_>>().join("\n"));
         }
         println!("{}", serde_json::to_string(&v).unwrap().chars().take(3000).collect::<String>());
         assert!(v["now"].as_i64().unwrap() > 1_700_000_000);
         assert!(v["oldest"].as_i64().is_some());
-        for k in ["bugchecks", "power", "signals", "apps", "system", "application", "tasks", "dumps"] { assert!(v[k].is_array(), "{k}"); }
+        for k in ["bugchecks", "power", "signals", "apps", "system", "application", "tasks", "dumps", "changes"] { assert!(v[k].is_array(), "{k}"); }
         for s in v["system"].as_array().unwrap() { assert!(s["n"].as_u64().unwrap() >= 1 && s["p"].is_string() && s["times"].is_array()); }
     }
 }

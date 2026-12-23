@@ -50,7 +50,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
       - run: npm install
       - run: node --check web/native.js
-      - run: node tests/events.test.cjs
+      - run: node tests/events.test.cjs && node tests/blackbox.test.cjs
       - run: node --check web/sw.js
       - run: npx tauri icon app-icon.png
       - name: Test core

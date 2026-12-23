@@ -15,4 +15,7 @@ assert.strictEqual(analyzeEvents(base).verdict, 'ok'); assert.deepStrictEqual(an
 const s = (p, i, n) => ({ p, i, n, times: Array(n).fill(now - D), m: 'x' });
 { const r = analyzeEvents({ ...base, signals: [s('Microsoft-Windows-WHEA-Logger', 18, 1), s('disk', 7, 3), s('stornvme', 129, 9), s('Ntfs', 55, 1), s('Display', 4101, 2), s('EventLog', 104, 1), s('Microsoft-Windows-Kernel-Processor-Power', 37, 4)] });
   for (const re of [/WHEA/, /uszkodzone sektory/, /gubił połączenie/, /system plików/, /karty graficznej/, /wyczyścił/, /spowalniała/]) assert.ok(has(r, re), String(re)); assert.ok(r.marks.length === 1 + 3 + 9 + 2); }
+{ // co doszło przed pierwszą awarią
+  const t = now - 20 * D, c = (dt, k, n, day) => ({ t: t + dt * D, k, n, day }), r = analyzeEvents({ ...base, oldest: now - 60 * D, bugchecks: [{ t, code: '0xD1' }, { t: now - D, code: '0xD1' }], changes: [c(-1, 'driver', 'a.inf'), c(-2, 'driver', 'a.inf'), c(0.3, 'program', 'P', true), c(0.3, 'update', 'KB'), c(-15, 'program', 'stary'), c(5, 'driver', 'nowy')] });
+  assert.deepStrictEqual(r.before.items.map(x => x.n), ['P', 'a.inf']); assert.strictEqual(r.before.t, t); assert.strictEqual(r.before.quiet, 40); assert.strictEqual(analyzeEvents(base).before, null); }
 console.log('PASS: analiza zdarzeń');

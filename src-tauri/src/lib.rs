@@ -1,6 +1,6 @@
 use hardcheck_core as core;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 /// Uruchamia ciężką pracę poza wątkiem interfejsu.
 async fn blocking<F>(f: F) -> Result<Value, String>
@@ -39,6 +39,51 @@ async fn battery() -> Result<Value, String> {
 #[tauri::command]
 async fn ports_displays() -> Result<Value, String> {
     blocking(core::ports_displays).await
+}
+
+/// Temperatura, wentylator i pobór mocy kart graficznych.
+#[tauri::command]
+async fn gpu_state() -> Result<Value, String> {
+    blocking(|| serde_json::to_value(core::gpus()).map_err(|e| e.to_string())).await
+}
+
+fn log_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_local_data_dir().map(|d| d.join("zapisy")).map_err(|e| e.to_string())
+}
+
+/// Czarna skrzynka: zapisuje pomiary do pliku, aż do monitor_stop. Każdy pomiar idzie też do okna ("monitor-tick").
+#[tauri::command]
+async fn monitor_start(app: AppHandle, step: u64) -> Result<Value, String> {
+    let dir = log_dir(&app)?;
+    blocking(move || {
+        core::monitor_run(&dir, step, None, |v| {
+            let _ = app.emit("monitor-tick", v);
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+fn monitor_stop() {
+    core::monitor_stop();
+}
+
+#[tauri::command]
+async fn monitor_sessions(app: AppHandle) -> Result<Value, String> {
+    let dir = log_dir(&app)?;
+    blocking(move || Ok(core::monitor_sessions(&dir))).await
+}
+
+#[tauri::command]
+async fn monitor_read(app: AppHandle, file: String, seconds: u64) -> Result<Value, String> {
+    let dir = log_dir(&app)?;
+    blocking(move || core::monitor_read(&dir, &file, seconds)).await
+}
+
+#[tauri::command]
+async fn monitor_delete(app: AppHandle) -> Result<Value, String> {
+    let dir = log_dir(&app)?;
+    blocking(move || core::monitor_delete(&dir)).await
 }
 
 /// Dziennik zdarzeń, niebieskie ekrany i zrzuty pamięci (tylko odczyt).
@@ -98,12 +143,24 @@ pub fn run() {
             battery,
             ports_displays,
             events,
+            gpu_state,
+            monitor_start,
+            monitor_stop,
+            monitor_sessions,
+            monitor_read,
+            monitor_delete,
             ram_test,
             disk_speed,
             cpu_stress,
             cpu_stop,
             open_url
         ])
-        .run(tauri::generate_context!())
-        .expect("błąd uruchamiania HardCheck");
+        .build(tauri::generate_context!())
+        .expect("błąd uruchamiania HardCheck")
+        .run(|_, event| {
+            // zwykłe zamknięcie programu nie może wyglądać jak zawieszenie komputera
+            if let tauri::RunEvent::Exit = event {
+                core::monitor_finish();
+            }
+        });
 }

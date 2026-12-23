@@ -560,84 +560,108 @@ const MODULES = [
 /* ================= GPU ================= */
 {
   id: 'gpu', icon: '🎮', title: 'Karta graficzna (obciążenie, artefakty)',
-  desc: 'Cięższy shader WebGL, FPS w czasie, nazwa GPU, wykrywanie artefaktów.',
+  desc: 'Pełne obciążenie karty, wydajność w czasie, wykrywanie błędów obliczeń, a w programie także temperatura.',
   support: () => (gpuInfo() ? null : 'WebGL niedostępny'),
   run(ctx) {
+    const T = (...a) => (window.T ? window.T(...a) : a[0].replace(/\{(\d)\}/g, (m, n) => a[+n + 1]));
     const g0 = gpuInfo();
     const sw = isSoftwareGPU(g0.renderer);
-    const iter = el('input', { type: 'range', min: 50, max: 1500, value: 300, step: 50 });
-    const iterV = el('span', {}, '300');
-    iter.addEventListener('input', () => (iterV.textContent = iter.value));
-    const dur = el('select', { class: 'sel' }, [15, 30, 60].map(s => el('option', { value: s, selected: s === 30 }, s + ' s')));
+    const native = !!(window.__TAURI__ && window.__TAURI__.core);
+    const dur = el('select', { class: 'sel', 'aria-label': 'Czas testu' }, [[30, '30 s'], [60, '1 min'], [180, '3 min'], [600, '10 min'], [1800, '30 min']].map(([s, t]) => el('option', { value: s, selected: s === 60 }, t)));
     const cv = el('canvas', { style: 'width:100%;height:220px;background:#000;border-radius:10px;display:block' });
-    const chart = el('canvas', { class: 'chart' });
-    const status = el('p', { class: 'mono' }, 'Gotowy.');
-    const result = el('p', {});
+    const chart = el('canvas', { class: 'chart' }), heat = el('canvas', { class: 'chart', style: 'margin-top:8px' });
+    heat.hidden = true;
+    const status = el('p', { class: 'mono', 'data-notr': true }, T('Gotowy.'));
+    const result = el('div', {});
     const btn = el('button', { class: 'btn primary', onclick: toggle }, '▶ Start');
-    let raf, running = false, lost = false;
+    let raf, running = false, gl = null;
 
-    function toggle() { running ? stop('Przerwano.') : start(); }
-    function stop(msg) { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ Start'; if (msg) status.textContent = msg; }
+    function toggle() { running ? stop(T('Przerwano.')) : start(); }
+    function stop(msg) { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ Start'; dur.disabled = false; if (msg) status.textContent = msg; }
+    function say(cls, lines) { result.replaceChildren(...lines.filter(Boolean).map((t, i) => el('p', { class: i ? '' : cls, 'data-notr': true }, t))); }
     function start() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
-      const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'high-performance' });
-      if (!gl) { status.textContent = 'Nie udało się utworzyć kontekstu WebGL.'; return; }
+      gl = gl || cv.getContext('webgl', { antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+      if (!gl || gl.isContextLost()) { gl = null; status.textContent = T('Nie udało się utworzyć kontekstu WebGL.'); return; }
       const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const prog = gl.createProgram();
       gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
-      gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, `precision highp float;uniform float t;uniform vec2 r;uniform float n;
+      gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, `precision highp float;uniform float t;uniform vec2 r;
         void main(){ vec2 p=gl_FragCoord.xy/r; vec2 z=p*2.0-1.0; float a=0.0;
-          for(int i=0;i<1500;i++){ if(float(i)>=n) break; z=vec2(sin(z.y*1.3+t),cos(z.x*1.7-t))*1.1+p*0.5; a+=sin(dot(z,z)+float(i)*0.1); }
-          a=a/n; gl_FragColor=vec4(0.5+0.5*sin(a*6.0),0.5+0.5*sin(a*6.0+2.1+p.x),0.5+0.5*sin(a*6.0+4.2+p.y),1.0); }`));
+          for(int i=0;i<300;i++){ z=vec2(sin(z.y*1.3+t),cos(z.x*1.7-t))*1.1+p*0.5; a+=sin(dot(z,z)+float(i)*0.1); }
+          a=a/300.0; gl_FragColor=vec4(0.5+0.5*sin(a*6.0),0.5+0.5*sin(a*6.0+2.1+p.x),0.5+0.5*sin(a*6.0+4.2+p.y),1.0); }`));
       gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { status.textContent = 'Błąd shadera: ' + gl.getProgramInfoLog(prog); return; }
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { status.textContent = 'Shader: ' + gl.getProgramInfoLog(prog); return; }
       gl.useProgram(prog);
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const uT = gl.getUniformLocation(prog, 't'), uR = gl.getUniformLocation(prog, 'r'), uN = gl.getUniformLocation(prog, 'n');
-      gl.viewport(0, 0, cv.width, cv.height);
-      gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uN, +iter.value);
-      lost = false;
-      const onLost = e => { e.preventDefault(); lost = true; stop('⚠ Utrata kontekstu GPU (sterownik/przegrzanie/zbyt duże obciążenie).'); result.className = 'failc'; result.textContent = 'GPU przestało odpowiadać. To poważny sygnał, jeśli powtarza się przy niskim obciążeniu.'; ctx.note('Utrata kontekstu GPU pod obciążeniem'); };
-      cv.addEventListener('webglcontextlost', onLost, { once: true });
+      const uT = gl.getUniformLocation(prog, 't'), uR = gl.getUniformLocation(prog, 'r');
+      /* Kontrola obliczeń: ten sam obraz 256×256 liczony co sekundę musi wyjść identyczny co do bajtu. */
+      const N = 256, tex = gl.createTexture(), fb = gl.createFramebuffer();
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const probe = () => { const out = new Uint8Array(N * N * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, N, N); gl.uniform2f(uR, N, N); gl.uniform1f(uT, 1.25); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, out); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return out; };
+      const ref = probe();
+      const px = new Uint8Array(4);
+      cv.addEventListener('webglcontextlost', e => {
+        e.preventDefault(); gl = null; if (!running) return; stop(T('Przerwano.'));
+        say('failc', [T('Karta graficzna przestała odpowiadać. Sterownik ją zresetował.'), T('Powodem bywa przegrzanie, za słabe zasilanie, podkręcanie albo uszkodzona karta. Powtórz test po wyczyszczeniu chłodzenia.')]); ctx.note(T('Karta graficzna przestała odpowiadać. Sterownik ją zresetował.'));
+      }, { once: true });
 
-      running = true; btn.textContent = '⏹ Stop'; result.textContent = '';
-      const total = +dur.value, series = [];
-      const t0 = performance.now(); let frames = 0, last = t0;
+      running = true; dur.disabled = true; btn.textContent = '⏹ Stop'; result.replaceChildren();
+      const total = +dur.value, series = [], temps = [], fans = []; let passes = 1, errors = 0, bad = 0, seconds = 0, drawn = 0, frames = 0;
+      const t0 = performance.now(); let last = t0;
+      const readHeat = async () => {
+        if (!native) return;
+        try {
+          const list = (await window.__TAURI__.core.invoke('gpu_state')).filter(x => x.tempC != null); if (!list.length || !running) return;
+          const key = g0.renderer.toLowerCase(), one = list.find(x => key.includes(x.name.toLowerCase())) || list.reduce((a, b) => (b.tempC > a.tempC ? b : a));
+          temps.push(one.tempC); if (one.fanRpm) fans.push(one.fanRpm); heat.hidden = false;
+          drawChart(heat, [{ data: temps, color: '#ff7a45' }], { xLabel: T('czas (s) → temperatura karty (°C)') });
+          if (one.tempC >= 95) { stop(); finish(T('Test zatrzymany: karta osiągnęła {0} °C.', Math.round(one.tempC))); }
+        } catch (e) { /* bez temperatury test działa dalej */ }
+      };
       const frame = now => {
-        if (!running) return;
-        gl.uniform1f(uT, (now - t0) / 1000);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        frames++;
+        if (!running || !gl) return;
+        gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height);
+        for (let i = 0; i < passes; i++) { gl.uniform1f(uT, (now - t0) / 1000 + i * 0.01); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // czekamy na kartę, więc kolejka nie rośnie
+        frames++; drawn += passes;
         if (now - last >= 1000) {
-          series.push((frames * 1000) / (now - last)); frames = 0; last = now;
-          drawChart(chart, [{ data: series, color: '#4f8cff' }], { xLabel: 'czas (s) → FPS' });
-          status.textContent = `${series.length}/${total} s · ${fmt(series[series.length - 1], 0)} FPS · pętla: ${iter.value}`;
-          if (series.length >= total) { finish(series); return; }
+          const span = (now - last) / 1000, fps = frames / span; seconds = Math.round((now - t0) / 1000);
+          const speed = drawn / span * cv.width * cv.height * 300 / 1e9; frames = drawn = 0; last = now;
+          if (seconds > 4) series.push(speed); // pierwsze sekundy służą do dobrania obciążenia
+          if (fps > 45) passes = Math.min(4000, Math.ceil(passes * (fps > 55 ? 1.8 : 1.2))); else if (fps < 15) passes = Math.max(1, Math.floor(passes / 1.5));
+          const got = probe(); let diff = 0; for (let i = 0; i < got.length; i++) if (got[i] !== ref[i]) diff++;
+          if (diff) { bad++; errors += diff; }
+          readHeat();
+          drawChart(chart, [{ data: series, color: '#4f8cff' }], { xLabel: T('czas (s) → miliardy obliczeń na sekundę') });
+          status.textContent = [`${seconds}/${total} s`, `${fmt(speed, 1)} G/s`, `${fmt(fps, 0)} FPS`, temps.length ? `${Math.round(temps[temps.length - 1])} °C` : '', fans.length ? `${fans[fans.length - 1]} RPM` : '', bad ? T('błędy obliczeń: {0}', bad) : ''].filter(Boolean).join(' · ');
+          if (seconds >= total) { stop(); finish(); return; }
         }
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
-    }
-    function finish(series) {
-      stop();
-      const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
-      const k = Math.min(3, Math.floor(series.length / 3));
-      const first = avg(series.slice(0, k)), last = avg(series.slice(-k)), drop = ((first - last) / first) * 100, mean = avg(series);
-      const bad = drop > 15;
-      result.className = bad ? 'warnc' : 'okc';
-      result.textContent = `Średnio ${fmt(mean, 0)} FPS, minimum ${fmt(Math.min(...series), 0)}. Spadek w trakcie testu: ${fmt(drop, 0)}%. ` + (bad ? '⚠ GPU zwalnia pod obciążeniem (throttling).' : '✓ Wydajność stabilna.') + ' Jeśli widziałeś pasy, błyski lub zniekształcenia, oceń „Problem”.';
-      ctx.note(`GPU: ${fmt(mean, 0)} FPS, spadek ${fmt(drop, 0)}%` + (bad ? ' (throttling)' : ''));
+      function finish(why) {
+        const avg = a => a.reduce((s, v) => s + v, 0) / (a.length || 1), k = Math.max(1, Math.min(10, Math.floor(series.length / 4)));
+        const first = avg(series.slice(0, k)), end = avg(series.slice(-k)), drop = first ? (first - end) / first * 100 : 0, top = temps.length ? Math.max(...temps) : null;
+        const slow = drop > 15, hot = top != null && top >= 87;
+        say(bad || why ? 'failc' : slow || hot ? 'warnc' : 'okc', [
+          bad ? T('Karta pomyliła się w obliczeniach ({0} razy). To objaw uszkodzonej karty, pamięci karty albo zbyt mocnego podkręcenia.', bad) : why || (slow ? T('Karta zwalnia pod obciążeniem: o {0}%.', fmt(drop, 0)) : hot ? T('Karta mocno się grzeje.') : T('Karta działa stabilnie, bez błędów obliczeń.')),
+          bad && why ? why : '', [`${fmt(avg(series), 1)} G/s`, T('spadek {0}%', fmt(Math.max(0, drop), 0)), top != null ? T('najwyższa temperatura {0} °C', Math.round(top)) : ''].filter(Boolean).join(' · '),
+          slow || hot ? T('Wyczyść chłodzenie z kurzu, sprawdź wentylatory i wymień pastę.') : '', T('Jeśli widziałeś pasy, błyski lub zniekształcenia, oceń „Problem”.')]);
+        ctx.note([bad ? T('błędy obliczeń: {0}', bad) : '', T('spadek {0}%', fmt(Math.max(0, drop), 0)), top != null ? `${Math.round(top)} °C` : ''].filter(Boolean).join(', '));
+      }
     }
     ctx.el.append(el('div', { class: 'panel' },
       el('p', {}, el('b', {}, 'GPU: '), `${g0.renderer} (${g0.vendor})`),
       sw ? el('p', { class: 'failc' }, '⚠ To render programowy (bez akceleracji sprzętowej). Sterownik GPU nie działa albo przeglądarka go wyłączyła.') : null,
-      el('p', { class: 'hint' }, 'Obserwuj obraz: pasy, migotanie, kolorowe plamy lub zawieszanie = możliwe artefakty karty. Suwakiem zwiększasz obciążenie. Na słabym sprzęcie zacznij od niskiej wartości.'),
-      el('div', { class: 'row' }, el('label', {}, 'Obciążenie: '), iter, iterV, dur, btn),
-      cv, chart, status, result));
-    ctx.onCleanup(() => stop());
+      el('p', { class: 'hint' }, 'Test sam dobiera obciążenie i co sekundę sprawdza, czy karta liczy bez błędów. Obserwuj obraz: pasy, migotanie albo kolorowe plamy to też objaw uszkodzenia. W laptopie podłącz ładowarkę.'),
+      el('div', { class: 'row' }, el('label', {}, 'Czas: '), dur, btn),
+      cv, chart, heat, status, result));
+    ctx.onCleanup(() => { stop(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); });
   },
 },
 

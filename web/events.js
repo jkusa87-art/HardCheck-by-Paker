@@ -64,9 +64,13 @@ function analyzeEvents(d) {
   if (d.security && d.security.failed > 20) add('info', '', 'Nieudane próby logowania: {0}', [d.security.failed]);
   if (d.dumpEnabled === 0) add('info', '', 'Zapis zrzutów pamięci jest wyłączony, więc nie wiadomo, który sterownik zawinił.', []);
   if (sig(/volmgr\|(46|161|162)/i).length && blue.length) add('info', '', 'Część zrzutów pamięci się nie zapisała. Może brakować miejsca albo dysk znika przy awarii.', []);
+  // Pierwsza awaria w okresie i to, co doszło w ciągu 14 dni przed nią. Dzień spokoju przed awariami musi się zmieścić w dzienniku.
+  const crashes = [...blue, ...sudden].map(x => x.t).sort((a, b) => a - b), from = Math.max(d.oldest || 0, (d.now || 0) - (d.days || 0) * 86400), seenKeys = new Set();
+  let before = null;
+  if (crashes.length) { const t = crashes[0]; before = { t, quiet: Math.floor((t - from) / 86400), items: arr(d.changes).filter(c => c.t <= t + (c.day ? 43200 : 0) && c.t > t - 14 * 86400).sort((a, b) => b.t - a.t).filter(c => { const k = c.k + '|' + c.n; return c.n && !seenKeys.has(k) && seenKeys.add(k); }).slice(0, 40) }; }
   const verdict = out.some(x => x.level === 'bad') ? 'bad' : out.some(x => x.level === 'warn') ? 'warn' : 'ok';
   const marks = [...blue.map(b => [b.t, 'blue']), ...sudden.map(s => [s.t, 'off']), ...[...whea, ...bad, ...io].flatMap(s => arr(s.times).map(t => [t, 'hw'])), ...sig(/\|4101$|^nvlddmkm\|/i).flatMap(s => arr(s.times).map(t => [t, 'gpu']))];
-  return { blue, sudden, findings: out, verdict, marks };
+  return { blue, sudden, findings: out, verdict, marks, before };
 }
 
 if (typeof MODULES !== 'undefined') MODULES.push({
@@ -108,6 +112,13 @@ if (typeof MODULES !== 'undefined') MODULES.push({
           a.blue.map(b => { const area = AREA[(BUG[b.code] || [0, 'driver'])[1]], drv = b.driver || (b.stack || []).join(', '); L.push(`${when(b.t)}  ${hexCode(b.code)} ${bugName(b.code)}  ${drv}`);
             return el('tr', {}, el('td', { 'data-notr': true }, when(b.t)), el('td', { 'data-notr': true }, el('b', {}, hexCode(b.code)), el('br'), el('small', {}, bugName(b.code))), el('td', {}, area), el('td', { 'data-notr': true }, drv || '–')); }))),
           el('p', { class: 'hint' }, 'Sterownik ze zrzutu to wskazówka, nie wyrok: zawieszać go może też wadliwy sprzęt.'));
+      }
+      if (a.before) {
+        const KIND = { driver: 'sterownik', update: 'aktualizacja Windows', program: 'program' };
+        root.append(el('h3', {}, 'Co doszło przed pierwszą awarią'), el('p', { class: 'hint' }, T('Pierwsza awaria w tym okresie: {0}. Poniżej to, co zainstalowano w ciągu 14 dni wcześniej.', when(a.before.t))),
+          a.before.quiet < 3 ? el('p', { class: 'hint' }, 'Awarie trwają od początku dziennika, więc prawdziwy początek mógł być wcześniej.') : null,
+          a.before.items.length ? el('div', { class: 'ev-rows' }, a.before.items.map(c => el('div', { class: 'ev-row ev-chg' }, el('span', { 'data-notr': true }, c.day ? day(c.t) : when(c.t)), el('div', {}, el('b', { 'data-notr': true }, c.n), el('small', {}, KIND[c.k]), c.k === 'program' && c.d ? el('small', { 'data-notr': true }, c.d) : null)))) : el('p', {}, 'Nic nie zainstalowano. To przemawia za usterką sprzętu, a nie programu.'));
+        L.push('', T('Co doszło przed pierwszą awarią') + ` (${when(a.before.t)}):`, ...a.before.items.map(c => `  ${c.day ? day(c.t) : when(c.t)}  ${c.n}`));
       }
       if (a.sudden.length) { root.append(el('details', {}, el('summary', {}, T('Nagłe wyłączenia') + ` (${a.sudden.length})`), el('p', { 'data-notr': true }, a.sudden.slice(0, 100).map(x => when(x.t)).join(' · ')))); L.push('', T('Nagłe wyłączenia') + ': ' + a.sudden.map(x => when(x.t)).join(', ')); }
       const odd = (d.tasks || []).filter(t => ![0, 267008, 267009, 267010, 267011, 267012, 267013, 267014, 2147750687].includes(t.result));

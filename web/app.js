@@ -11,7 +11,7 @@ const selected = new Set(MODULES.map(m => m.id));
 const ICONS = {
   info: 'info', screen: 'screen', touch: 'touch', keyboard: 'keyboard', camera: 'camera', mic: 'mic', speakers: 'speakers',
   battery: 'battery', sensors: 'sensors', cpu: 'cpu', gpu: 'gpu', storage: 'storage', net: 'net',
-  n_specs: 'spec', n_disks: 'smart', n_battery: 'battery', n_ports: 'ports', n_cpu: 'cpu', n_events: 'info', n_diskspeed: 'storage'
+  n_specs: 'spec', n_disks: 'smart', n_battery: 'battery', n_ports: 'ports', n_cpu: 'cpu', n_events: 'info', n_blackbox: 'cpu', n_diskspeed: 'storage'
 };
 
 const STATUS = {
