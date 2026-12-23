@@ -41,6 +41,12 @@ async fn ports_displays() -> Result<Value, String> {
     blocking(core::ports_displays).await
 }
 
+/// Dziennik zdarzeń, niebieskie ekrany i zrzuty pamięci (tylko odczyt).
+#[tauri::command]
+async fn events(days: u32) -> Result<Value, String> {
+    blocking(move || core::events(days)).await
+}
+
 #[tauri::command]
 async fn ram_test(mb: u64) -> Result<Value, String> {
     blocking(move || core::ram_test(mb)).await
@@ -91,6 +97,7 @@ pub fn run() {
             drives,
             battery,
             ports_displays,
+            events,
             ram_test,
             disk_speed,
             cpu_stress,

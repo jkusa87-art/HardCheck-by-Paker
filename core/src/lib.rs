@@ -6,6 +6,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::fs::File;
 mod disk_safety;
+mod events;
+pub use events::events;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::process::Command;

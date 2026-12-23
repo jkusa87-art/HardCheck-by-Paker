@@ -1,5 +1,5 @@
-## hardcheck 0.1.22
+## HardCheck by Paker 0.1.23
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+**Niebieskie ekrany i dziennik zdarzeń (Windows).** Nowy test przegląda dzienniki systemu, aplikacji, zabezpieczeń i ustawień, pliki zrzutów pamięci oraz harmonogram zadań. Pokazuje na osi czasu niebieskie ekrany, nagłe wyłączenia, błędy sprzętu i dysku oraz zawieszenia grafiki, wskazuje podejrzany sterownik i podpowiada, co sprawdzić. Raport można skopiować.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+**Blue screens and event log (Windows).** A new test reads the system, application, security and setup logs, memory dump files and the task scheduler. It shows blue screens, sudden shutdowns, hardware and disk errors and graphics freezes on a timeline, points to the suspect driver and suggests what to check. The report can be copied.
