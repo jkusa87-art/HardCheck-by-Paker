@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.28
+## HardCheck by Paker 0.1.29
 
-Górna belka i zakładki są niższe, także gdy telefon trzymasz pionowo. Bokiem ekran jest w dwóch kolumnach, a tło sięga krawędzi.
+Jedna górna i dolna belka we wszystkich programach: logo, nazwa z „by Paker” i ustawienia; menu jest pod belką, a dolna belka zawsze ma ikonę programu.
 
-The top bar and tabs are lower, also when you hold the phone upright. Sideways the screen has two columns and the background reaches the edges.
+One top and bottom bar in all programs: logo, name with "by Paker" and settings; the menu is below the bar, and the bottom bar always shows the program icon.

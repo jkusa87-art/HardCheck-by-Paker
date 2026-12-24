@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('HC_VERSION_CODE') ?: '121')
-        versionName (System.getenv('HC_VERSION_NAME') ?: '0.1.28')
+        versionName (System.getenv('HC_VERSION_NAME') ?: '0.1.29')
     }
     // interfejs jest wspólny z wersją webową i na komputer (folder web/)
     sourceSets { main { assets.srcDirs += ['../../web'] } }

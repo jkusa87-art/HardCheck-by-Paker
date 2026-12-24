@@ -53,6 +53,8 @@ class MainActivity : Activity() {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+            // bez domyślnego szarego obrazka ze strzałką w pustym filmie
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
                 override fun onPermissionRequest(req: PermissionRequest) {
                     if (!supportedResources(req) || pending != null) { req.deny(); return }
                     val need = mutableListOf<String>()
