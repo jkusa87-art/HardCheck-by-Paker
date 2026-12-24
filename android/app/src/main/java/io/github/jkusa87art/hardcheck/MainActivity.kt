@@ -69,7 +69,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        setContentView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(PakerEdge.wrap(this, web), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         window.statusBarColor = Color.parseColor("#0F1420")
         window.decorView.systemUiVisibility = 0
         web.loadUrl("https://appassets.androidplatform.net/index.html")

@@ -177,5 +177,15 @@ body.staged #paker-settings,body.staged #paker-fav{display:none!important}
   #home > header { grid-column: 1 / -1; margin: 0 -10px !important; position: sticky; top: 0; z-index: 30; background: var(--bg, #0f1420); } #home header .brand { gap: 9px; } #home header .brand img { width: 30px; height: 30px; }
   #home > .hero { position: sticky; top: 54px; margin: 0; padding: 12px; display: block; max-height: calc(100dvh - 96px); overflow: auto; } #home > .hero .shield { display: none; }
   #home > .hero p { font-size: 14px; line-height: 1.4; margin: 8px 0; } #home > .grid { grid-template-columns: 1fr 1fr !important; gap: 10px; margin: 0; } #home > :not(header):not(.hero) { grid-column: 2; }
+  #home { padding-top: 6px !important; }
 }
+@media (max-width: 640px) and (min-height: 481px) {
+  header.top { min-height: 0 !important; padding: 5px 12px !important; gap: 10px; }
+  header img.logo { width: 32px !important; height: 32px !important; }
+  header h1 { font-size: 16px !important; line-height: 1.2 !important; margin: 0 !important; }
+  header small, header .brand p { font-size: 11.5px !important; line-height: 1.2 !important; margin: 0 !important; }
+  .tabsbar { padding: 4px 10px 0 !important; } .tabsbar .mtab { padding: 6px 10px !important; }
+  #home { padding-top: 6px !important; }
+}
+
 /* <<< telefon trzymany bokiem */
