@@ -165,3 +165,17 @@ table.rep th{color:var(--mut);font-weight:500;font-size:.85rem}
 body.staged #paker-settings,body.staged #paker-fav{display:none!important}
 .ev-row.ev-chg{grid-template-columns:150px minmax(0,1fr)}.ev-row.ev-chg>span{color:var(--mut);font-size:.88rem}
 .bb-now{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0}.bb-now>div{background:var(--card2);border-radius:10px;padding:8px 12px;min-width:0}.bb-now small{display:block;color:var(--mut);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bb-row{display:grid;grid-template-columns:minmax(0,1.6fr) 90px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}@media(max-width:640px){.bb-row{grid-template-columns:1fr auto}}
+/* >>> telefon trzymany bokiem – standard Paker, wspolne/poziom.py */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  header.top { height: 44px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 10px !important; flex-wrap: nowrap !important; gap: 9px; align-items: center; }
+  header img.logo { width: 30px !important; height: 30px !important; flex: none; }
+  header h1 { font-size: 15px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small, header .brand p { font-size: 11px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header > div:not(.sp):not(#paker-bar) { min-width: 0; }
+  .foot { display: none !important; }
+  #home:not([hidden]) { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; padding: 0 10px 10px !important; align-items: start; }
+  #home > header { grid-column: 1 / -1; margin: 0 -10px !important; position: sticky; top: 0; z-index: 30; background: var(--bg, #0f1420); } #home header .brand { gap: 9px; } #home header .brand img { width: 30px; height: 30px; }
+  #home > .hero { position: sticky; top: 54px; margin: 0; padding: 12px; display: block; max-height: calc(100dvh - 96px); overflow: auto; } #home > .hero .shield { display: none; }
+  #home > .hero p { font-size: 14px; line-height: 1.4; margin: 8px 0; } #home > .grid { grid-template-columns: 1fr 1fr !important; gap: 10px; margin: 0; } #home > :not(header):not(.hero) { grid-column: 2; }
+}
+/* <<< telefon trzymany bokiem */
