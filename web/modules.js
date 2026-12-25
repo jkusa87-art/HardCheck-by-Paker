@@ -77,16 +77,16 @@ const MODULES = [
       ctx.fullscreen();
       label = el('div', { class: 'stlabel' });
       layer = el('div', { class: 'screentest' }, label);
-      root.append(layer);
+      root.append(layer); document.documentElement.dataset.pilot = 'off'; // strzałki zmieniają kolory
       layer.addEventListener('click', next);
       window.addEventListener('keydown', onKey);
       document.addEventListener('fullscreenchange', onFs);
-      ctx.onCleanup(() => { window.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); clearTimeout(hideT); });
+      ctx.onCleanup(() => { delete document.documentElement.dataset.pilot; window.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); clearTimeout(hideT); });
       show(0);
     }
     function done() {
       if (finished) return;
-      finished = true;
+      finished = true; delete document.documentElement.dataset.pilot;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       ctx.immersive(false);
       root.replaceChildren(el('div', { class: 'panel center' },

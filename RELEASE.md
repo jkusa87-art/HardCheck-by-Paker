@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.32
+## HardCheck by Paker 0.1.33
 
-Android: pas przy aparacie, pasek stanu i przyciski systemu zawsze mają kolor programu, także na ekranie wyboru języka i po zmianie trybu jasny / ciemny.
+Obsługa pilota telewizora: strzałki przechodzą po przyciskach, pomarańczowa ramka pokazuje, gdzie jesteś, a program ma kafelek na ekranie głównym Android TV. Koperta „Prześlij uwagi” jest dokładnie na środku kółka.
 
-Android: the strip beside the camera, the status bar and the system buttons always match the app's colour, also on the language screen and after switching light / dark mode.
+TV remote support: arrows move between buttons, an orange frame shows where you are, and the app has a tile on the Android TV home screen. The “Send feedback” envelope is exactly in the middle of its circle.
