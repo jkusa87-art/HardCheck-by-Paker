@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.33
+## HardCheck by Paker 0.1.34
 
-Obsługa pilota telewizora: strzałki przechodzą po przyciskach, pomarańczowa ramka pokazuje, gdzie jesteś, a program ma kafelek na ekranie głównym Android TV. Koperta „Prześlij uwagi” jest dokładnie na środku kółka.
+Jeśli komponent WebView2 nie jest zainstalowany, instalator sprawdza poprawność podpisu Microsoftu przed uruchomieniem pobranego komponentu. Nie omija polityki wykonywania PowerShell. W przypadku błędu zatrzymuje instalację przed zmianą plików programu.
 
-TV remote support: arrows move between buttons, an orange frame shows where you are, and the app has a tile on the Android TV home screen. The “Send feedback” envelope is exactly in the middle of its circle.
+If WebView2 is missing, the installer validates the Microsoft Authenticode signature before running the downloaded component. It does not bypass PowerShell execution policy and stops before replacing app files on failure.

@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "HardCheck by Paker"
 !define EXE "HardCheck.exe"
 !ifndef VERSION
-  !define VERSION "0.1.33"
+  !define VERSION "0.1.34"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\target\release"
@@ -213,7 +213,8 @@ Function FinishImgShow
 FunctionEnd
 
 
-; WebView2 jest w Windows 11 i w zaktualizowanym Windows 10; jeśli go brak – pobieramy i instalujemy po cichu.
+; WebView2: jeśli go brakuje, pobieramy wyłącznie oficjalny instalator Microsoftu.
+; Brak prawidłowego podpisu lub błąd instalacji zatrzymuje instalator przed zmianą programu.
 Function EnsureWebView2
   InitPluginsDir
   ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
@@ -223,9 +224,31 @@ Function EnsureWebView2
   ${If} $0 == ""
   ${OrIf} $0 == "0.0.0.0"
     DetailPrint "$(M_WV2)"
-    nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing https://go.microsoft.com/fwlink/p/?LinkId=2124703 -OutFile \"$PLUGINSDIR\wv2.exe\""'
-    ${If} ${FileExists} "$PLUGINSDIR\wv2.exe"
-      ExecWait '"$PLUGINSDIR\wv2.exe" /silent /install'
+    System::Call 'Kernel32::SetEnvironmentVariable(t "PAKER_WV2_BOOTSTRAP", t "$PLUGINSDIR\wv2.exe") i .r0'
+    ${If} $0 != 1
+      SetErrorLevel 3
+      Quit
+    ${EndIf}
+    nsExec::ExecToStack `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$$ErrorActionPreference='Stop'; $$dst=$$env:PAKER_WV2_BOOTSTRAP; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing https://go.microsoft.com/fwlink/p/?LinkId=2124703 -OutFile $$dst; $$sig=Get-AuthenticodeSignature -LiteralPath $$dst; if ($$sig.Status -ne 'Valid' -or $$null -eq $$sig.SignerCertificate -or $$sig.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$$)') { throw 'Untrusted WebView2 bootstrapper' }; $$p=Start-Process -FilePath $$dst -ArgumentList '/silent','/install' -PassThru -Wait; if ($$p.ExitCode -notin @(0,3010)) { throw 'WebView2 installation failed' }"`
+    Pop $0
+    Pop $1
+    Delete "$PLUGINSDIR\wv2.exe"
+    ${If} $0 != "0"
+      IfSilent +2
+      MessageBox MB_ICONSTOP "WebView2 installation could not be verified. / Nie można zweryfikować instalacji WebView2."
+      SetErrorLevel 3
+      Quit
+    ${EndIf}
+    ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+    ${If} $0 == ""
+      ReadRegStr $0 HKCU "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+    ${EndIf}
+    ${If} $0 == ""
+    ${OrIf} $0 == "0.0.0.0"
+      IfSilent +2
+      MessageBox MB_ICONSTOP "WebView2 runtime missing. / Brak składnika WebView2."
+      SetErrorLevel 3
+      Quit
     ${EndIf}
   ${EndIf}
 FunctionEnd
@@ -250,6 +273,7 @@ Section "Program" SecMain
   ${If} $0 != "HardCheck by Paker"
     StrCpy $INSTDIR "$INSTDIR\HardCheck by Paker"
   ${EndIf}
+  Call EnsureWebView2
   SetOutPath "$INSTDIR"
   ; stary interfejs usuwany, by nie zostały nieużywane pliki po aktualizacji
   Delete "$INSTDIR\Uninstall HardCheck by Paker.exe"
@@ -257,8 +281,6 @@ Section "Program" SecMain
   File "/oname=${EXE}" "${SRCDIR}\hardcheck-app.exe"
   File "license.txt"
   WriteUninstaller "$INSTDIR\Odinstaluj.exe"
-  Call EnsureWebView2
-
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}" "" "$INSTDIR\${EXE}"
   CreateShortCut "$SMPROGRAMS\HardCheck by Paker.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
 

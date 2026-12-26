@@ -1,0 +1,13 @@
+'use strict';
+const fs = require('fs'), assert = require('assert');
+const n = fs.readFileSync('installer/hardcheck.nsi','utf8');
+const ensure = n.slice(n.indexOf('Function EnsureWebView2'),n.indexOf('Section "Program"'));
+assert.ok(!/ExecutionPolicy\s+Bypass/i.test(ensure));
+assert.ok(ensure.includes('Get-AuthenticodeSignature -LiteralPath'));
+assert.ok(ensure.includes("$$sig.Status -ne 'Valid'"));
+assert.ok(ensure.includes('O=Microsoft Corporation'));
+assert.ok(ensure.indexOf('Untrusted WebView2 bootstrapper') < ensure.indexOf('Start-Process -FilePath $$dst'));
+assert.ok(ensure.includes('SetErrorLevel 3') && ensure.includes('Quit'));
+const section=n.slice(n.indexOf('Section "Program"'));
+assert.ok(section.indexOf('Call EnsureWebView2') < section.indexOf('File "/oname='));
+console.log('PASS: WebView2 signature and fail-closed installer guard');
