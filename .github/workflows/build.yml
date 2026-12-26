@@ -50,9 +50,12 @@ jobs:
       - uses: swatinem/rust-cache@v2
       - run: npm install
       - run: node --check web/native.js
-      - run: node tests/events.test.cjs && node tests/blackbox.test.cjs
+      - run: node tests/events.test.cjs && node tests/blackbox.test.cjs && node tests/installer-webview2.test.cjs
       - run: node --check web/sw.js
       - run: npx tauri icon app-icon.png
+      - name: Verify WebView2 fallback with mocks
+        shell: pwsh
+        run: ./tests/webview2-verify.ps1
       - name: Test core
         run: cargo test -p hardcheck-core --release --locked -- --nocapture
       - name: Build program
