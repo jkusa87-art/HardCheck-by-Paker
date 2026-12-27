@@ -56,7 +56,7 @@ function drawChart(canvas, series, opts = {}) {
     c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
     c.fillText(v >= 100 ? v.toFixed(0) : v.toFixed(1), 4, y + 4);
   }
-  if (opts.xLabel) c.fillText(opts.xLabel, padL, h - 4);
+  if (opts.xLabel) c.fillText(window.T ? T(opts.xLabel) : opts.xLabel, padL, h - 4);
   for (const s of series) {
     c.strokeStyle = s.color || '#4f8cff';
     c.lineWidth = 2;

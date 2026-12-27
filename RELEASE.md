@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.34
+## HardCheck by Paker 0.1.35
 
-Jeśli komponent WebView2 nie jest zainstalowany, instalator sprawdza poprawność podpisu Microsoftu przed uruchomieniem pobranego komponentu. Nie omija polityki wykonywania PowerShell. W przypadku błędu zatrzymuje instalację przed zmianą plików programu.
+W ustawieniach jest przycisk „Jak to działa”. Otwiera krótką, animowaną instrukcję programu w Twoim języku (potrzebny jest internet). Przetłumaczone na 13 języków są też opisy, wyniki i podpowiedzi wszystkich testów.
 
-If WebView2 is missing, the installer validates the Microsoft Authenticode signature before running the downloaded component. It does not bypass PowerShell execution policy and stops before replacing app files on failure.
+Settings now have a “How it works” button. It opens a short animated guide to the program in your language (internet required). Descriptions, results and tips of all tests are now translated into 13 languages.
