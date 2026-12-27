@@ -150,18 +150,18 @@ function counts() {
 
 async function reportText() {
   const info = await collectInfo();
-  const L = [];
-  L.push('HardCheck – raport z testu sprzętu');
-  L.push('Data: ' + new Date().toLocaleString('pl-PL'));
+  const L = [], t = window.T || (x => x);
+  L.push('HardCheck – ' + t('Raport z testu'));
+  L.push(t('Data: {0}', new Date().toLocaleString(document.documentElement.lang)));
   L.push('');
   for (const m of MODULES) {
     const r = results[m.id];
     if (!r) continue;
-    L.push(`${STATUS[r.status].icon} ${m.title}: ${STATUS[r.status].label}${r.note ? ' – ' + r.note : ''}`);
+    L.push(`${STATUS[r.status].icon} ${t(m.title)}: ${t(STATUS[r.status].label)}${r.note ? ' – ' + r.note : ''}`);
   }
   L.push('');
-  L.push('Informacje o urządzeniu:');
-  for (const [k, v] of Object.entries(info)) L.push(`- ${k}: ${v}`);
+  L.push(t('Informacje o urządzeniu:'));
+  for (const [k, v] of Object.entries(info)) L.push(`- ${t(k)}: ${t(String(v))}`);
   return L.join('\n');
 }
 
@@ -180,7 +180,7 @@ async function showReport() {
     if (!r) continue;
     any = true;
     tbl.append(el('tr', {},
-      el('td', {}, m.icon + ' ' + m.title),
+      el('td', {}, m.icon + ' ', m.title),
       el('td', { class: 'st-' + r.status }, STATUS[r.status].icon + ' ' + STATUS[r.status].label),
       el('td', {}, r.note || '')
     ));
