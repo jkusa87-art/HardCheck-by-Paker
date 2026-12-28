@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.35
+## HardCheck by Paker 0.1.36
 
-W ustawieniach jest przycisk „Jak to działa”. Otwiera krótką, animowaną instrukcję programu w Twoim języku (potrzebny jest internet). Przetłumaczone na 13 języków są też opisy, wyniki i podpowiedzi wszystkich testów.
+Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
 
-Settings now have a “How it works” button. It opens a short animated guide to the program in your language (internet required). Descriptions, results and tips of all tests are now translated into 13 languages.
+When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.

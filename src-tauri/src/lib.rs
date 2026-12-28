@@ -135,6 +135,12 @@ fn open_url(url: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // paker-ads.js pyta o nową wersję („Aktualizuj / Pomiń”), gdy zna wersję programu
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("wersja")
+                .js_init_script(format!("window.PakerVersion='{}';", env!("CARGO_PKG_VERSION")))
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             app_version,
             system_info,

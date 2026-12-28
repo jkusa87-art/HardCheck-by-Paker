@@ -75,6 +75,7 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.parseColor("#0F1420")
         window.decorView.systemUiVisibility = 0
         web.loadUrl("https://appassets.androidplatform.net/index.html")
+        PakerWersja.check(this, "hardcheck")
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
