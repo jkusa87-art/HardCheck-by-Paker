@@ -97,7 +97,7 @@ if (typeof MODULES !== 'undefined') MODULES.push({
     }
     const group = (title, list) => (list && list.length ? el('details', {}, el('summary', {}, T(title) + ` (${list.length})`), el('div', { class: 'ev-rows' }, list.map(x => el('div', { class: 'ev-row' }, el('b', { 'data-notr': true }, x.n + '×'), el('div', { 'data-notr': true }, el('div', {}, `${x.p} · ${x.i}`), el('small', {}, x.m || ''), el('small', {}, when(x.last))))))) : null);
     function render(d) {
-      const a = analyzeEvents(d), root = el('div'), L = [`HardCheck – ${T('Niebieskie ekrany i dziennik zdarzeń')}`, `${when(d.now - d.days * 86400)} – ${when(d.now)}`, ''];
+      const a = analyzeEvents(d), root = el('div'), L = [`${T('Test Sprzętu')} – ${T('Niebieskie ekrany i dziennik zdarzeń')}`, `${when(d.now - d.days * 86400)} – ${when(d.now)}`, ''];
       const short = d.oldest && d.oldest > d.now - d.days * 86400 + 86400;
       root.append(verdictLine(a.verdict), strip(d, a));
       if (short) root.append(el('p', { class: 'hint' }, T('Dziennik Windows sięga tylko do {0}. Wcześniejszych zdarzeń już nie ma.', day(d.oldest))));

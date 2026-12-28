@@ -16,6 +16,12 @@ fn app_version() -> String {
     core::VERSION.to_string()
 }
 
+/// Nazwa programu na pasku okna w języku interfejsu.
+#[tauri::command]
+fn set_title(window: tauri::WebviewWindow, title: String) -> Result<(), String> {
+    window.set_title(&title.chars().take(80).collect::<String>()).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn system_info() -> Result<Value, String> {
     blocking(core::system_info).await
@@ -143,6 +149,7 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             app_version,
+            set_title,
             system_info,
             disks,
             drives,

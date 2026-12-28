@@ -5,7 +5,7 @@
 const _T = () => window.__TAURI__;
 const isDesk = () => !!(_T() && _T().core && _T().core.invoke);
 const inv = (cmd, args) => _T().core.invoke(cmd, args);
-const NATIVE_WHY = 'tylko w aplikacji HardCheck na Windows (przeglądarka nie widzi tego sprzętu)';
+const NATIVE_WHY = 'tylko w programie Test Sprzętu by Paker na Windows (przeglądarka nie widzi tego sprzętu)';
 const nsup = () => (isDesk() ? null : NATIVE_WHY);
 const vcls = v => (v === 'bad' ? 'failc' : v === 'ok' ? 'okc' : 'warnc');
 const vtxt = v => (v === 'bad' ? '✗ Problem' : v === 'warn' ? '⚠ Uwaga' : v === 'ok' ? '✓ W normie' : 'Brak rozstrzygających danych');
@@ -105,7 +105,7 @@ MODULES.push(
   run(ctx) {
     scanner(ctx, {
       title: 'Dyski: zdrowie i SMART',
-      hint: 'Zużycie, godziny pracy i błędy dysku zdradzają, czy sprzęt nie był intensywnie używany. Najpełniejsze dane daje uruchomienie HardCheck jako administrator.',
+      hint: 'Zużycie, godziny pracy i błędy dysku zdradzają, czy sprzęt nie był intensywnie używany. Najpełniejsze dane daje uruchomienie programu jako administrator.',
       load: () => inv('disks'),
       render(d) {
         const root = el('div');
@@ -126,7 +126,7 @@ MODULES.push(
               ...(s.attributes || {}) }),
             verdictLine(s.verdict), warnList(s.warnings)));
         }
-        if (!d.smartctl) root.append(el('p', { class: 'hint' }, 'Aby zobaczyć pełne atrybuty SMART (sektory przeniesione, błędy), zainstaluj bezpłatne smartmontools (smartctl) i uruchom HardCheck jako administrator.'));
+        if (!d.smartctl) root.append(el('p', { class: 'hint' }, 'Aby zobaczyć pełne atrybuty SMART (sektory przeniesione, błędy), zainstaluj bezpłatne smartmontools (smartctl) i uruchom program jako administrator.'));
         if (d.verdict === 'bad') ctx.note('Dysk: ' + [...(d.disks || []), ...(d.smart || [])].flatMap(x => x.warnings || []).slice(0, 2).join(' '));
         return root;
       },

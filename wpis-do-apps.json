@@ -1,23 +1,26 @@
 {
   "id": "hardcheck",
-  "name": "HardCheck by Paker",
+  "name": "Test Sprzętu by Paker",
   "nameEn": "HardCheck by Paker",
   "names": {
-    "pl": "HardCheck by Paker",
+    "pl": "Test Sprzętu by Paker",
     "en": "HardCheck by Paker",
-    "de": "HardCheck by Paker",
-    "fr": "HardCheck by Paker",
-    "es": "HardCheck by Paker",
-    "it": "HardCheck by Paker",
-    "pt": "HardCheck by Paker",
-    "nl": "HardCheck by Paker",
-    "cs": "HardCheck by Paker",
-    "sk": "HardCheck by Paker",
-    "uk": "HardCheck by Paker",
-    "ru": "HardCheck by Paker",
-    "tr": "HardCheck by Paker",
-    "zh": "HardCheck by Paker"
+    "de": "Hardware-Test by Paker",
+    "fr": "Test du matériel by Paker",
+    "es": "Prueba de hardware by Paker",
+    "it": "Test hardware by Paker",
+    "pt": "Teste de hardware by Paker",
+    "nl": "Hardwaretest by Paker",
+    "cs": "Test hardwaru by Paker",
+    "sk": "Test hardvéru by Paker",
+    "uk": "Перевірка обладнання by Paker",
+    "ru": "Проверка оборудования by Paker",
+    "tr": "Donanım Testi by Paker",
+    "zh": "硬件检测 by Paker"
   },
+  "formerNames": [
+    "HardCheck by Paker"
+  ],
   "tagline": {
     "pl": "sprawdzi sprzęt przed zakupem",
     "en": "checks hardware before you buy",

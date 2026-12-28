@@ -68,7 +68,7 @@ if (typeof MODULES !== 'undefined') MODULES.push({
     ctx.el.append(el('div', { class: 'panel' }, el('h2', {}, 'Czarna skrzynka'),
       el('p', { class: 'hint' }, 'Włącz zapis i używaj komputera normalnie. Okno programu może być zminimalizowane, ale nie zamykaj go. Gdy komputer się zawiesi, uruchom go ponownie i otwórz ten test.'),
       el('div', { class: 'row' }, btn), err, now, chart, found, view, list,
-      el('p', { class: 'hint' }, 'Windows nie pokazuje programom temperatury rdzeni ani napięć. Aby je zapisywać, uruchom obok bezpłatny LibreHardwareMonitor; HardCheck sam odczyta z niego dane.')));
+      el('p', { class: 'hint' }, 'Windows nie pokazuje programom temperatury rdzeni ani napięć. Aby je zapisywać, uruchom obok bezpłatny LibreHardwareMonitor; program sam odczyta z niego dane.')));
     chart.hidden = true;
     try { un = await _T().event.listen('monitor-tick', e => { live.push(e.payload); if (live.length > 300) live.shift(); if (!now.isConnected) return; now.replaceChildren(...values(e.payload)); chart.hidden = false; draw(chart, live, `${T('ostatnie minuty')}: ${(live.length * 2 / 60).toFixed(0)}`); }); ctx.onCleanup(() => un && un()); } catch (e) { /* podgląd na żywo nie jest konieczny */ }
     await refresh(true);

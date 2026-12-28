@@ -1,5 +1,5 @@
-## HardCheck by Paker 0.1.36
+## Test Sprzętu by Paker 0.1.37 (HardCheck by Paker)
 
-Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
+Nazwa programu jest teraz w języku systemu, tak jak w innych programach Paker: po polsku „Test Sprzętu by Paker”, po angielsku nadal „HardCheck by Paker”. Dotyczy to okna, instalatora, menu Start, listy zainstalowanych programów, Androida i wersji w przeglądarce. Aktualizacja nie tworzy drugiego programu.
 
-When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.
+The program name now follows the system language, like the other Paker programs. In English it stays “HardCheck by Paker”. This covers the window, installer, Start menu, installed apps list, Android and the web version. Updating does not create a second program.

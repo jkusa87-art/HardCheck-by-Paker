@@ -1,5 +1,5 @@
 <!-- PAKER:START -->
-<p align="center"><a href="https://pakersoft.com/?app=hardcheck"><img src=".github/readme/baner-pl.png" width="100%" alt="HardCheck by Paker – sprawdzi sprzęt przed zakupem"></a></p>
+<p align="center"><a href="https://pakersoft.com/?app=hardcheck"><img src=".github/readme/baner-pl.png" width="100%" alt="Test Sprzętu by Paker – sprawdzi sprzęt przed zakupem"></a></p>
 
 <p align="center"><b>🇵🇱 Polski</b> &nbsp;|&nbsp; <a href="README.en.md">🇬🇧 English</a></p>
 
@@ -12,7 +12,9 @@
   <a href="https://pakersoft.com/?app=hardcheck"><img src="https://img.shields.io/badge/strona-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
 
-# HardCheck by Paker
+# Test Sprzętu by Paker
+
+W innych językach: HardCheck by Paker (angielski), Hardware-Test by Paker (niemiecki) i tak dalej – nazwa zależy od języka systemu.
 
 **Sprawdzi sprzęt przed zakupem.**
 
@@ -96,7 +98,7 @@ npx tauri build --no-bundle
 Wymaga Rust (stable), Node 22 i WebView2 (jest w Windows 10/11).
 
 ## Uwagi
-- Pełny SMART (sektory, błędy) wymaga zainstalowanego `smartctl` (smartmontools) i uruchomienia HardCheck jako administrator. Bez tego pokazujemy dane z Windows (stan, zużycie, godziny, błędy).
+- Pełny SMART (sektory, błędy) wymaga zainstalowanego `smartctl` (smartmontools) i uruchomienia programu jako administrator. Bez tego pokazujemy dane z Windows (stan, zużycie, godziny, błędy).
 - Temperatury CPU: Windows często ukrywa czujniki bez uprawnień administratora. Wtedy test pokazuje wydajność i MHz, a stan termiczny oznacza nieznany. Przy odczytanej temperaturze 95°C test jest przerywany.
 - Test RAM sprawdza przydzielony blok pamięci. Nie zastępuje MemTest86.
 - Odczyty z WMI/PowerShell nie były uruchamiane na prawdziwym Windows w czasie tworzenia (środowisko Linux): pierwszy test na laptopie może wymagać drobnych poprawek.

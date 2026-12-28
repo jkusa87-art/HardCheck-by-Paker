@@ -151,7 +151,7 @@ function counts() {
 async function reportText() {
   const info = await collectInfo();
   const L = [], t = window.T || (x => x);
-  L.push('HardCheck – ' + t('Raport z testu'));
+  L.push(t('Test Sprzętu') + ' – ' + t('Raport z testu'));
   L.push(t('Data: {0}', new Date().toLocaleString(document.documentElement.lang)));
   L.push('');
   for (const m of MODULES) {
