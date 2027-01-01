@@ -34,7 +34,7 @@ class MainActivity : Activity() {
         // https://appassets.androidplatform.net to bezpieczny kontekst – kamera, mikrofon i czujniki działają jak w przeglądarce
         val loader = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#0F1420"))
+            setBackgroundColor(Color.parseColor("#0B101B"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -72,7 +72,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(PakerEdge.wrap(this, web), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        window.statusBarColor = Color.parseColor("#0F1420")
+        window.statusBarColor = Color.parseColor("#0B101B")
         window.decorView.systemUiVisibility = 0
         web.loadUrl("https://appassets.androidplatform.net/index.html")
         PakerWersja.check(this, "hardcheck")

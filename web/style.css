@@ -1,12 +1,12 @@
 :root{
-  --bg:#f7f5f2;--card:#ffffff;--card2:#f1eee9;--line:#ddd7ce;--txt:#1d1d1f;--mut:#55555c;
-  --acc:#d96f0b;--ok:#18813f;--fail:#d03030;--warn:#a96a00;
+  --bg:#f6f7fa;--card:#ffffff;--card2:#eef1f7;--line:#e1e6ee;--txt:#101828;--mut:#4b5870;
+  --acc:#f97316;--acct:#9a3412;--ok:#18813f;--fail:#d03030;--warn:#a96a00;
   --okbg:#e5f5ec;--okfg:#10552a;--failbg:#fdeaea;--failfg:#8f1f1f;--hero1:#ffffff;--hero2:#fdf1e3;--shadow:0 1px 3px rgba(40,30,10,.08);
   --r:16px;
 }
 :root[data-theme="dark"]{
-  --bg:#0f1420;--card:#182032;--card2:#1f2a42;--line:#2b3956;--txt:#e8edf7;--mut:#a9b6d0;
-  --acc:#4f8cff;--ok:#2ecc71;--fail:#ff5d5d;--warn:#f5b942;
+  --bg:#0b101b;--card:#141b2a;--card2:#1f283a;--line:#263147;--txt:#f3f6fb;--mut:#b3bfd3;
+  --acc:#f97316;--acct:#fdba74;--ok:#2ecc71;--fail:#ff5d5d;--warn:#f5b942;
   --okbg:#17402b;--okfg:#b8f5d1;--failbg:#4a1d1d;--failfg:#ffc9c9;--hero1:#1b2a4a;--hero2:#182032;--shadow:none;
 }
 *{box-sizing:border-box}
@@ -35,7 +35,7 @@ h1,h2,h3{margin:0}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.small{padding:6px 10px;min-height:36px;font-size:.9rem}
 .btn.big{font-size:1.1rem;padding:14px 22px}
-.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#101828;font-weight:700}
 .btn.ok{background:var(--okbg);border-color:var(--ok);color:var(--okfg);font-weight:600}
 .btn.fail{background:var(--failbg);border-color:var(--fail);color:var(--failfg);font-weight:600}
 .btn.danger{border-color:var(--fail);color:var(--fail)}
@@ -81,7 +81,7 @@ h1,h2,h3{margin:0}
 .kv{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;font-size:.92rem}
 .kv span:nth-child(odd){color:var(--mut)}
 .kv span{word-break:break-word}
-.chart{width:100%;height:180px;background:#0f1420;border:1px solid var(--line);border-radius:10px;display:block}
+.chart{width:100%;height:180px;background:#0b101b;border:1px solid var(--line);border-radius:10px;display:block}
 .meter{height:22px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--fail))}
 video.cam{width:100%;max-height:55vh;background:#000;border-radius:10px;object-fit:contain}
@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .kbrow{display:flex;gap:4px}
 .key{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px;background:var(--card2);font-size:.75rem;text-align:center;padding:0 2px;overflow:hidden}
 .key.ok{background:var(--okbg);border-color:var(--ok);color:var(--okfg)}
-.key.down{background:var(--acc);border-color:var(--acc);color:#fff}
+.key.down{background:var(--acc);border-color:var(--acc);color:#101828}
 .kbgroup{margin-top:10px}
 .kbgroup .kbrow{flex-wrap:wrap}
 .kbgroup .key{flex:0 0 52px}
@@ -174,7 +174,7 @@ body.staged #paker-settings,body.staged #paker-fav{display:none!important}
   header > div:not(.sp):not(#paker-bar) { min-width: 0; }
   .foot { display: none !important; }
   #home:not([hidden]) { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; padding: 0 10px 10px !important; align-items: start; }
-  #home > header { grid-column: 1 / -1; margin: 0 -10px !important; position: sticky; top: 0; z-index: 30; background: var(--bg, #0f1420); } #home header .brand { gap: 9px; } #home header .brand img { width: 30px; height: 30px; }
+  #home > header { grid-column: 1 / -1; margin: 0 -10px !important; position: sticky; top: 0; z-index: 30; background: var(--bg, #0b101b); } #home header .brand { gap: 9px; } #home header .brand img { width: 30px; height: 30px; }
   #home > .hero { position: sticky; top: 54px; margin: 0; padding: 12px; display: block; max-height: calc(100dvh - 96px); overflow: auto; } #home > .hero .shield { display: none; }
   #home > .hero p { font-size: 14px; line-height: 1.4; margin: 8px 0; } #home > .grid { grid-template-columns: 1fr 1fr !important; gap: 10px; margin: 0; } #home > :not(header):not(.hero) { grid-column: 2; }
   html body header.top { min-height: 44px !important; height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 12px !important; gap: 10px !important; box-sizing: border-box; align-items: center !important; }
