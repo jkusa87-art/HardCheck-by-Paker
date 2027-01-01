@@ -79,7 +79,7 @@ pełna specyfikacja (płyta, BIOS, numery seryjne, moduły RAM), **zdrowie dysk�
 **porty USB i monitory (HDMI/DP/VGA)**, **test RAM**, **taktowanie i temperatura CPU pod obciążeniem**, **szybkość i wiarygodność dysku/pendrive'a**.
 
 ## Struktura
-- `core/` – biblioteka Rust `hardcheck-core` (sysinfo, PowerShell/WMI, smartctl). Ma testy: `cargo test -p hardcheck-core`.
+- `core/` – biblioteka Rust `hardcheck-core` (odczyt sprzętu). Ma testy: `cargo test -p hardcheck-core`.
 - `src-tauri/` – aplikacja Tauri v2 (cienkie komendy nad `core`).
 - `web/` – interfejs. `native.js` dokłada moduły natywne, w przeglądarce są wyszarzone.
 - `.github/workflows/build.yml` – buduje instalator NSIS `HardCheck-Windows.exe` na `windows-latest`.
