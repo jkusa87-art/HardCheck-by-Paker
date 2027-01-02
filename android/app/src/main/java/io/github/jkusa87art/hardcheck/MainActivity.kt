@@ -19,6 +19,7 @@ import androidx.webkit.WebViewAssetLoader
 
 /** HardCheck by Paker na Androida: ten sam interfejs co strona (folder web/), uruchamiany offline z zasobów aplikacji. */
 class MainActivity : Activity() {
+    private companion object { var goneAt = -60_000L }
     private lateinit var web: WebView
     private var pending: PermissionRequest? = null
     private fun isLocalOrigin(uri: Uri): Boolean =
@@ -43,6 +44,13 @@ class MainActivity : Activity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             webViewClient = object : WebViewClient() {
+                /* Gdy systemowi zabraknie pamięci, zamyka proces strony. Bez tej obsługi Android zamykał wtedy cały program. */
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    android.util.Log.w("PakerHardCheck", "WebView renderer gone, crash=" + detail.didCrash())
+                    (view.parent as? android.view.ViewGroup)?.removeView(view)
+                    gone = true; if (shown) window.decorView.post { revive() }
+                    return true
+                }
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = loader.shouldInterceptRequest(r.url)
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (isLocalOrigin(r.url)) return false
@@ -77,6 +85,17 @@ class MainActivity : Activity() {
         web.loadUrl("https://appassets.androidplatform.net/index.html")
         PakerWersja.check(this, "hardcheck")
     }
+
+    private var gone = false
+    /** Okno od nowa: od razu, gdy je widać, a w tle dopiero po powrocie. */
+    private fun revive() {
+        if (!gone || isFinishing || isDestroyed) return
+        gone = false; val now = android.os.SystemClock.elapsedRealtime(); val again = now - goneAt < 10_000; goneAt = now
+        if (again) finish() else recreate() // pada raz za razem: nie kręcimy się w kółko
+    }
+    private var shown = false
+    override fun onStart() { super.onStart(); shown = true; if (gone) window.decorView.post { revive() } }
+    override fun onStop() { shown = false; super.onStop() }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)

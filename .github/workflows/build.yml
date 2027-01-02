@@ -157,6 +157,11 @@ jobs:
             echo "::error::APK nie ma potwierdzonego podpisu produkcyjnego."
             exit 1
           fi
+      - name: Brak pamięci w telefonie (emulator)
+        timeout-minutes: 20
+        run: |
+          rm -f "$RUNNER_TEMP/paker.keystore"
+          bash tests/silnik-emulator.sh HardCheck-Android.apk io.github.jkusa87art.hardcheck io.github.jkusa87art.hardcheck.MainActivity
       - uses: actions/upload-artifact@v4
         with:
           name: HardCheck-Android
